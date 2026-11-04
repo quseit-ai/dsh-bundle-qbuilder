@@ -1,111 +1,54 @@
-# dsh-bundle-qbuilder
+# dsh-site-plugins
 
-Quseit 的站点定制插件：在原生 dsh Web / Desktop profile 之上提供品牌、技能商店和智空间入口。
-一个包同时是 bundle 层、Host 插件和浏览器插件，装进 profile 只占 `cordis.patch.yml` 里的一行。
+Quseit 站点定制 DSH 插件的 monorepo。pnpm workspace，一个插件一个子包，
+依赖版本全部收敛在根 `pnpm-workspace.yaml` 的 catalog 里。
 
-本仓库是从 [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 仓库的
-`custom/dsh-bundle-qbuilder/` 拆出来的独立开发仓库：
+## 插件
 
-- 运行时依赖改成 npm registry 版本（原来的 `workspace:*` 已替换），不再需要 harness checkout；
-- 客户端打包预设 `packages/client/tsdown.client.ts` 已 vendor 到 `tools/client-bundle/`；
-- `lib/` 由本仓库自己构建，`pnpm pack` 出的 tarball 可直接导入 DSH Desktop。
+| 目录 | 包 | 说明 |
+| --- | --- | --- |
+| `plugins/qbuilder/` | `dsh-bundle-qbuilder` | 品牌、技能商店、智空间入口（见其目录内 README） |
+| `plugins/placeholder/` | `dsh-bundle-placeholder` | 叠加探针 + 新插件活模板 |
 
-## 目录结构
+## 日常命令（仓库根执行）
 
-| 路径 | 内容 |
-| --- | --- |
-| `src/index.ts` | Host 半：挂载 `brand` / `store` / `agentSpace` 三个子 fiber |
-| `src/brand.ts` | 读取打包的 `brand.yml`，再按键合并 `$DSH_HOME/brand.yml`，注入 `__DSHX_BRAND__` |
-| `src/store/` | 技能商店：打包、预览、发布、组织库、购买、安装；以及 `publish_skill_to_store` / `skill_market` 聊天工具 |
-| `src/skill-pack/` | 确定性归档构建（固定时间戳、排序、BOM 容错、密钥扫描） |
-| `src/agent-space/` | SSO 入口与本地技能推送 |
-| `src/client/` | 浏览器半：侧栏品牌、设置里的技能商店分区 |
-| `src/build/regions.ts` | 把构建机绝对路径从产物的 `//#region` 注释里去掉 |
-| `tools/client-bundle/` | vendored 的上游客户端打包预设（见下文「与上游同步」） |
-| `docs/` | 改造方案与聊天工具设计（拆分前编写，文中的 `custom/...` 是旧路径） |
-| `test/` | 单元测试 |
-| `e2e/` | HTTP 验收脚本、Desktop 探针、SaaS mock |
-| `cordis.patch.yml` | bundle 层：插入 `dshx-qbuilder` 行 |
-| `brand.yml` | 随包发布的品牌默认值 |
+```sh
+pnpm install        # prepare 会对每个插件跑一次 bundle，首装稍慢属预期
+pnpm run bundle     # 全部插件构建（pnpm -r）
+pnpm run check      # 全部插件 tsc
+pnpm run test       # 全部插件单测（无测试的插件自动跳过）
+pnpm run pack:all   # 全部插件打包
+```
+
+tarball 落在各**插件目录**（`plugins/<name>/<pkg>-<version>.tgz`），不在仓库根。
+单个插件的操作进它的目录执行，或在根用 `pnpm --filter <包名> …`。
+
+## 新增插件（三步）
+
+1. `mkdir plugins/<name>`，从 `plugins/placeholder/` 整目录拷贝起步；
+2. 改包名、`name`（bundle 行 id）、`cordis.patch.yml` 的 insert 行；
+   依赖一律写 `"catalog:"`，缺的键补进根 `pnpm-workspace.yaml` 的 catalog；
+3. 根目录 `pnpm install`，确认 `pnpm -r run check` 全绿。
+
+插件的运行时依赖（`@deepseek-ai/*`、`schemastery`）应声明为 **peerDependencies**，
+由 DSH 安装本身提供；只声明在 devDependencies 里会被打进产物。
+
+## 与上游同步（版本纪律）
+
+`devDependencies` 里的 `@deepseek-ai/*` 与 `zod` 必须和目标运行时发布的包**完全同版**
+（cordis `4.0.6-alpha.2`、schemastery `3.18.6-alpha.2`、zod `4.4.3`）。版本漂移会让 tsc
+同时加载两份同名类型，`pnpm run check` 从秒级退化到分钟级。升级流程：只改根
+`pnpm-workspace.yaml` 的 catalog → `pnpm install && pnpm run check` 确认仍秒级。
+
+`tools/client-bundle/` 是从 deepseek-harness（0.2.2-alpha.3）vendor 的客户端打包预设，
+各插件共用；上游改产物格式/模块表时整体重新同步该目录。
+
+## 从单插件仓库迁移
+
+本仓库原先只有 `dsh-bundle-qbuilder`，内容已整体移入 `plugins/qbuilder/`。
+已安装的 profile 里如果存着指向旧仓库根的安装 spec（`link:` 或 tarball），
+需要重新指向 `plugins/qbuilder` 并重装一次。
 
 ## 环境要求
 
-- Node.js ≥ 22.18（测试直接 `import` `.ts`，依赖内置类型剥离）
-- pnpm 10+
-
-## 构建与检查
-
-```sh
-pnpm install        # prepare 会自动执行一次 bundle
-pnpm run bundle     # tsdown：lib/index.js + lib/client.js
-pnpm run check      # tsc -p tsconfig.json
-pnpm test           # node --test "test/*.test.mjs"
-```
-
-`lib/` 和 `*.tgz` 都不入库（见 `.gitignore`）。
-
-## 打包并导入 DSH Desktop
-
-```sh
-pnpm pack
-# 产物：dsh-bundle-qbuilder-<version>.tgz（prepack 会先重新构建）
-```
-
-在 DSH Desktop 的插件管理器里把该 `.tgz` 作为安装 spec 导入（插件管理器支持
-registry 名、绝对路径、git 地址和 tarball），或等价地在 profile 上执行：
-
-```sh
-dsh plugin --profile desktop add <绝对路径>/dsh-bundle-qbuilder-0.0.3.tgz
-```
-
-装完重启应用。tarball 只带 `lib/`、`brand.yml`、`cordis.patch.yml` 和
-`package.json`；`fflate`、`js-yaml`、`zod` 会由 profile 的 pnpm 从 registry 安装，
-`@deepseek-ai/*` 作为 peer 由 DSH 安装本身提供。
-
-改版本号时同步 `package.json` 的 `version`（打包文件名取自它）。
-
-## 配置
-
-bundle 行只有一行，分区配置嵌在 `config` 下：
-
-```yaml
-- id: dshx-qbuilder
-  name: dsh-bundle-qbuilder
-  config:
-    brand: { brandFile: ... }
-    store: { apiBaseUrl: ..., orgCode: ... }
-    agentSpace: { enabled: true }
-```
-
-品牌默认值按面区分：Desktop 默认使用站点平台账号（`https://api.quseit.cn` / `QUSEIT66`），
-Web 默认关闭 `auth.enabled`、由技能商店自己发起登录。部署侧的 `$DSH_HOME/brand.yml`
-按键覆盖打包值；`brand.yml` 的 `product.replace_logo` 控制是否替换侧栏标志。
-
-## 测试
-
-```sh
-pnpm test                      # 单元测试，无需 DSH
-node e2e/run-e2e.mjs           # HTTP 验收：需要 PATH 上的 dsh 和已安装的 web profile
-node e2e/run-e2e.mjs --dsh <cli> --keep
-```
-
-`run-e2e.mjs` 用目录 junction 复用已安装 profile 的 `node_modules`，在临时 `$DSH_HOME`
-启动真实 `dsh web`，不碰已安装 profile 的会话和凭据。
-
-Desktop 相关脚本（`prepare-desktop-home.mjs` / `check-desktop.mjs`）驱动的是
-**未打包**的 Electron shell，它不是本仓库的一部分：运行 `check-desktop.mjs` 时必须用
-`--repository <harness checkout>` 或 `$DSH_REPOSITORY` 指向上游 checkout。日常验证
-直接走上面的打包导入流程即可。
-
-## 与上游同步
-
-- `devDependencies` 里的 `@deepseek-ai/*` 与 `zod` 必须和目标运行时发布的包**完全同版**：
-  `cordis 4.0.6-alpha.2`、`schemastery 3.18.6-alpha.2`、`zod 4.4.3`。版本漂移会让 tsc
-  同时加载两份同名类型（例如 zod 4.4.3 与 4.6.7），触发
-  `Type instantiation is excessively deep`，`pnpm run check` 会从 10 秒退化到分钟级并可能 OOM。
-  升级运行时包时先同步这几个版本，再跑 `pnpm install && pnpm run check` 确认仍是秒级。
-- `tools/client-bundle/` 是从 deepseek-harness `packages/client/tsdown.client.ts`
-  （0.2.2-alpha.3）连同其 `modules/`、`web/`、`scripts/` 依赖一起复制的。上游改动客户端产物格式、
-  模块表或实验策略时，需要整体重新同步该目录。
-- `src/client/assets.d.ts` 等类型声明是为独立编译准备的，不继承上游 workspace 类型。
-- `docs/` 里的方案文档写作时仍在 harness 仓库内，路径以 `custom/` 开头；拆分后应读作本仓库相对路径。
+Node.js ≥ 22.18，pnpm 10+。仓库级设计文档在 `docs/superpowers/`。
