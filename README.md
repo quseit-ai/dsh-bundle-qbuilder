@@ -99,6 +99,11 @@ Desktop 相关脚本（`prepare-desktop-home.mjs` / `check-desktop.mjs`）驱动
 
 ## 与上游同步
 
+- `devDependencies` 里的 `@deepseek-ai/*` 与 `zod` 必须和目标运行时发布的包**完全同版**：
+  `cordis 4.0.6-alpha.2`、`schemastery 3.18.6-alpha.2`、`zod 4.4.3`。版本漂移会让 tsc
+  同时加载两份同名类型（例如 zod 4.4.3 与 4.6.7），触发
+  `Type instantiation is excessively deep`，`pnpm run check` 会从 10 秒退化到分钟级并可能 OOM。
+  升级运行时包时先同步这几个版本，再跑 `pnpm install && pnpm run check` 确认仍是秒级。
 - `tools/client-bundle/` 是从 deepseek-harness `packages/client/tsdown.client.ts`
   （0.2.2-alpha.3）连同其 `modules/`、`web/`、`scripts/` 依赖一起复制的。上游改动客户端产物格式、
   模块表或实验策略时，需要整体重新同步该目录。

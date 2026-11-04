@@ -11,5 +11,5 @@
     "types": ["node"],
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src", "tools"]
+  "include": ["src"]
 }
