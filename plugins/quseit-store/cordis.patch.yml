@@ -1,4 +1,4 @@
-# The dsh-bundle-qbuilder patch: one site-local row layered over the stock web
+# The dsh-quseit-store patch: one site-local row layered over the stock web
 # profile bundles. Later layers win per row id; rows here only insert and
 # disable the stock DeepSeek account UI this deployment retires.
 #
@@ -33,4 +33,4 @@
     # library, install, AgentSpace entry). Per-section config nests under
     # `brand`, `store`, and `agentSpace`.
     - id: dshx-qbuilder
-      name: 'dsh-bundle-qbuilder'
+      name: 'dsh-quseit-store'

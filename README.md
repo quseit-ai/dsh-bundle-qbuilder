@@ -7,7 +7,7 @@ Quseit 站点定制 DSH 插件的 monorepo。pnpm workspace，一个插件一个
 
 | 目录 | 包 | 说明 |
 | --- | --- | --- |
-| `plugins/qbuilder/` | `dsh-bundle-qbuilder` | 品牌、技能商店、智空间入口（见其目录内 README） |
+| `plugins/quseit-store/` | `dsh-quseit-store` | 品牌、技能商店、智空间入口（见其目录内 README） |
 | `plugins/placeholder/` | `dsh-bundle-placeholder` | 叠加探针 + 新插件活模板 |
 
 ## 日常命令（仓库根执行）
@@ -45,9 +45,12 @@ tarball 落在各**插件目录**（`plugins/<name>/<pkg>-<version>.tgz`），�
 
 ## 从单插件仓库迁移
 
-本仓库原先只有 `dsh-bundle-qbuilder`，内容已整体移入 `plugins/qbuilder/`。
-已安装的 profile 里如果存着指向旧仓库根的安装 spec（`link:` 或 tarball），
-需要重新指向 `plugins/qbuilder` 并重装一次。
+本仓库原先只有 `dsh-bundle-qbuilder`，内容已整体移入 `plugins/quseit-store/`，
+包名随后更名为 `dsh-quseit-store`（bundle 行 id `dshx-qbuilder` 不变）。
+
+已安装的 profile 需要一次迁移：移除旧的 `dsh-bundle-qbuilder` 依赖，再把
+`plugins/quseit-store`（路径或 tarball）按新包名重新安装一次；profile 里
+`id: dshx-qbuilder` 的 `config:` 段和 patch 覆盖不受影响。
 
 ## 环境要求
 

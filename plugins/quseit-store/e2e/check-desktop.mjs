@@ -216,8 +216,8 @@ try {
       // Fetch the page's own script URL: bundle routes are keyed by the exact
       // composed URL, so only the advertised (combo) reference resolves.
       const sources = [...html.matchAll(/(?:src|href)="(plugins\/[^"]+)"/gu)].map(match => match[1].replaceAll('&amp;', '&'))
-      const roster = [...new Set([...html.matchAll(/(dsh-bundle-qbuilder)\/client\.js/gu)].map(match => match[1]))].sort()
-      const storeSource = sources.find(source => source.includes('dsh-bundle-qbuilder/client.js'))
+      const roster = [...new Set([...html.matchAll(/(dsh-quseit-store)\/client\.js/gu)].map(match => match[1]))].sort()
+      const storeSource = sources.find(source => source.includes('dsh-quseit-store/client.js'))
       const storeClient = storeSource === undefined
         ? null
         : (await fetch(new URL(storeSource, ready), { headers: { cookie }, signal: AbortSignal.timeout(10_000) })).status

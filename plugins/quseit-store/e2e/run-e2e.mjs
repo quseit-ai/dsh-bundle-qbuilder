@@ -197,7 +197,7 @@ async function main() {
   // every non-default key this harness needs is restated here.
   writeFileSync(join(home, 'profiles', 'web', 'cordis.patch.yml'), [
     '- id: dshx-qbuilder',
-    '  name: dsh-bundle-qbuilder',
+    '  name: dsh-quseit-store',
     '  config:',
     '    store:',
     `      apiBaseUrl: ${mock.url}`,

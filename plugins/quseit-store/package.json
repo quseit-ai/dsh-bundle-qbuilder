@@ -1,6 +1,6 @@
 {
-  "name": "dsh-bundle-qbuilder",
-  "description": "Site-local QBuilder plugin: brand, skill store, and AgentSpace over the stock web profile",
+  "name": "dsh-quseit-store",
+  "description": "Site-local Quseit store plugin: brand, skill store, and AgentSpace over the stock web profile",
   "version": "0.0.3",
   "private": true,
   "type": "module",

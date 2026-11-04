@@ -1,12 +1,13 @@
-# dsh-bundle-qbuilder
+# dsh-quseit-store
 
 Quseit 的站点定制插件：在原生 dsh Web / Desktop profile 之上提供品牌、技能商店和智空间入口。
 一个包同时是 bundle 层、Host 插件和浏览器插件，装进 profile 只占 `cordis.patch.yml` 里的一行。
 
-> 本目录是仓库 `plugins/qbuilder/` 里的一个 workspace 子包；仓库级说明见根 README。
+> 本目录是仓库 `plugins/quseit-store/` 里的一个 workspace 子包；仓库级说明见根 README。
+> 包名原为 `dsh-bundle-qbuilder`，现更名为 `dsh-quseit-store`；bundle 行 id `dshx-qbuilder` 保持不变。
 
 本插件是从 [deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 仓库的
-`custom/dsh-bundle-qbuilder/` 拆出来的独立开发包：
+`custom/dsh-bundle-qbuilder/`（旧路径，历史名）拆出来的独立开发包：
 
 - 运行时依赖改成 npm registry 版本（原来的 `workspace:*` 已替换），不再需要 harness checkout；
 - 客户端打包预设 `packages/client/tsdown.client.ts` 已 vendor 到仓库根 `tools/client-bundle/`；
@@ -25,7 +26,7 @@ Quseit 的站点定制插件：在原生 dsh Web / Desktop profile 之上提供�
 | `src/client/` | 浏览器半：侧栏品牌、设置里的技能商店分区 |
 | `src/build/regions.ts` | 把构建机绝对路径从产物的 `//#region` 注释里去掉 |
 | 仓库根 `tools/client-bundle/` | vendored 的上游客户端打包预设，各插件共用（见下文「与上游同步」） |
-| `plugins/qbuilder/docs/` | 改造方案与聊天工具设计（拆分前编写，文中的 `custom/...` 是旧路径；文档内的相对路径相对于本插件目录） |
+| `docs/` | 改造方案与聊天工具设计（拆分前编写，文中的 `custom/...` 是旧路径；文档内的相对路径相对于本插件目录） |
 | `test/` | 单元测试 |
 | `e2e/` | HTTP 验收脚本、Desktop 探针、SaaS mock |
 | `cordis.patch.yml` | bundle 层：插入 `dshx-qbuilder` 行 |
@@ -51,14 +52,14 @@ pnpm test           # node --test "test/*.test.mjs"
 
 ```sh
 pnpm pack
-# 产物：plugins/qbuilder/dsh-bundle-qbuilder-<version>.tgz（prepack 会先重新构建）
+# 产物：plugins/quseit-store/dsh-quseit-store-<version>.tgz（prepack 会先重新构建）
 ```
 
 在 DSH Desktop 的插件管理器里把该 `.tgz` 作为安装 spec 导入（插件管理器支持
 registry 名、绝对路径、git 地址和 tarball），或等价地在 profile 上执行：
 
 ```sh
-dsh plugin --profile desktop add <绝对路径>/dsh-bundle-qbuilder-0.0.3.tgz
+dsh plugin --profile desktop add <绝对路径>/dsh-quseit-store-0.0.3.tgz
 ```
 
 装完重启应用。tarball 只带 `lib/`、`brand.yml`、`cordis.patch.yml` 和
@@ -73,7 +74,7 @@ bundle 行只有一行，分区配置嵌在 `config` 下：
 
 ```yaml
 - id: dshx-qbuilder
-  name: dsh-bundle-qbuilder
+  name: dsh-quseit-store
   config:
     brand: { brandFile: ... }
     store: { apiBaseUrl: ..., orgCode: ... }

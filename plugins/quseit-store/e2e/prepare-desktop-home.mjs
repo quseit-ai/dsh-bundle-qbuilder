@@ -15,7 +15,7 @@ import { join, resolve } from 'node:path'
 
 // One package now carries the bundle row, the Host halves, and the browser
 // halves; the isolated home links only it.
-const PACKAGES = ['dsh-bundle-qbuilder']
+const PACKAGES = ['dsh-quseit-store']
 
 const home = resolve(process.argv[2] ?? join(process.env.LOCALAPPDATA ?? homedir(), 'Temp', 'dshx-desktop-home'))
 const pluginRoot = resolve(import.meta.dirname, '..')
@@ -37,8 +37,8 @@ for (const name of PACKAGES) {
 manifest.dsh ??= {}
 manifest.dsh.profile ??= {}
 manifest.dsh.profile.bundles ??= []
-if (!manifest.dsh.profile.bundles.includes('dsh-bundle-qbuilder')) {
-  manifest.dsh.profile.bundles.push('dsh-bundle-qbuilder')
+if (!manifest.dsh.profile.bundles.includes('dsh-quseit-store')) {
+  manifest.dsh.profile.bundles.push('dsh-quseit-store')
 }
 writeFileSync(join(profile, 'package.json'), `${JSON.stringify(manifest, undefined, 2)}\n`)
 copyFileSync(join(source, 'cordis.yml'), join(profile, 'cordis.yml'))
