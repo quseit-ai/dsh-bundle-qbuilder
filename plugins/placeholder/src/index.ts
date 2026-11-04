@@ -12,10 +12,14 @@ export const Config: z<Config> = z.object({})
 export const name = 'dshx-placeholder'
 
 /**
- * Mount the probe: one log line proves the second bundle row reached a
- * plugin in a real host boot.
+ * Mount the probe: one line proves the second bundle row reached a plugin in
+ * a real host boot.
+ *
+ * Printed straight to stdout on purpose: cordis's logger only buffers until
+ * an exporter is registered, and a bare profile has none, so `ctx.logger`
+ * would make the probe silent. Real plugins log through `ctx.logger`.
  * @param ctx - Host plugin context.
  */
 export function apply(ctx: Context): void {
-  ctx.logger.info('dshx-placeholder mounted')
+  console.log('dshx-placeholder mounted')
 }
