@@ -1,0 +1,65 @@
+import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
+import { z } from 'zod'
+
+/** One installed store skill; the directory follows the store layout. */
+export const installationSchema = z.object({
+  skillId: z.string(),
+  slug: z.string(),
+  version: z.string(),
+  zipHash: z.string(),
+  installedAt: z.number(),
+})
+
+export type Installation = z.infer<typeof installationSchema>
+
+/** Last known publish state for one owned skill. */
+export const publishSchema = z.object({
+  skillId: z.string(),
+  version: z.string(),
+  status: z.string(),
+  updatedAt: z.number(),
+})
+
+export type PublishRecord = z.infer<typeof publishSchema>
+
+/** Platform sign-in held for this installation; tokens never reach the browser. */
+export const accountSchema = z.object({
+  email: z.string(),
+  accessToken: z.string(),
+  /** `qagent_console_rt` cookie value; empty when the platform issued none. */
+  refreshToken: z.string(),
+  /** Epoch milliseconds the access token expires at; 0 when unknown. */
+  expiresAt: z.number(),
+})
+
+export type StoreAccount = z.infer<typeof accountSchema>
+
+export const skillStoreGlobalSchema = z.object({
+  settings: z.record(z.string(), z.unknown()),
+  account: accountSchema.optional(),
+})
+
+/** Global value shape; the account record is optional until the first sign-in. */
+export type StoreGlobal = z.infer<typeof skillStoreGlobalSchema>
+
+/** Failed store sign-ins per remote address, pruned to the rate-limit window. */
+export const loginAttemptSchema = z.object({
+  recent: z.array(z.number()),
+})
+
+export type LoginAttempt = z.infer<typeof loginAttemptSchema>
+
+export const skillStoreDomainSpec = defineDomain({
+  name: 'skill_store',
+  version: 1,
+  layout: 'per-record',
+  global: {
+    schema: skillStoreGlobalSchema,
+    initial: { settings: {} } as StoreGlobal,
+  },
+  tables: {
+    installations: domainTable<string, Installation>(installationSchema),
+    publishes: domainTable<string, PublishRecord>(publishSchema),
+    login_attempts: domainTable<string, LoginAttempt>(loginAttemptSchema),
+  },
+})
