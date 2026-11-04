@@ -8,5 +8,9 @@
     "check": "pnpm -r run check",
     "test": "pnpm -r run test",
     "pack:all": "pnpm --filter \"./plugins/**\" exec pnpm pack"
+  },
+  "devDependencies": {
+    "lightningcss": "catalog:",
+    "tsdown": "catalog:"
   }
 }
