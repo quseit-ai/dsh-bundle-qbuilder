@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { TsdownPlugin, UserConfig } from 'tsdown'
-import { clientBundle } from './tools/client-bundle/tsdown.client.ts'
+import { clientBundle } from '../../tools/client-bundle/tsdown.client.ts'
 import { stripBuildRoot } from './src/build/regions.ts'
 
 /**
@@ -45,7 +45,7 @@ const relativeRegions: TsdownPlugin = {
   renderChunk(code) {
     // `map: null` keeps the mappings produced for the untouched code: only
     // unmapped region comments are rewritten, so no mapping moves.
-    return { code: stripBuildRoot(code, import.meta.dirname), map: null }
+    return { code: stripBuildRoot(code, resolve(import.meta.dirname, '../..')), map: null }
   },
 }
 

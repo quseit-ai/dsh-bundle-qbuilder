@@ -1,0 +1,12 @@
+{
+  "name": "dsh-site-plugins",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "bundle": "pnpm -r run bundle",
+    "check": "pnpm -r run check",
+    "test": "pnpm -r run test",
+    "pack:all": "pnpm -r pack"
+  }
+}

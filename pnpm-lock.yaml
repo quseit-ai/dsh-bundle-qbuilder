@@ -4,94 +4,183 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@deepseek-ai/cordis':
+      specifier: 4.0.6-alpha.2
+      version: 4.0.6-alpha.2
+    '@deepseek-ai/dsh-client-connection':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-client-locale':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-client-ui-primitives':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-client-ui-renderer':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-client-ui-settings':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-client-ui-sidebar':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-client-ui-slots':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-commands':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-credentials':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-home-paths':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-host-webserver':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-plugin-manager':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-skill':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-storage-domain':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/dsh-tools':
+      specifier: ^0.2.2-alpha.3
+      version: 0.2.2-alpha.3
+    '@deepseek-ai/schemastery':
+      specifier: 3.18.6-alpha.2
+      version: 3.18.6-alpha.2
+    '@types/js-yaml':
+      specifier: ^4.0.9
+      version: 4.0.9
+    '@types/node':
+      specifier: ^22.20.1
+      version: 22.20.5
+    '@types/react':
+      specifier: ~18.3.1
+      version: 18.3.31
+    fflate:
+      specifier: ^0.8.2
+      version: 0.8.3
+    js-yaml:
+      specifier: ^4.3.2
+      version: 4.3.2
+    lightningcss:
+      specifier: ^1.33.0
+      version: 1.33.0
+    react:
+      specifier: ^18.2.0
+      version: 18.3.1
+    react-dom:
+      specifier: ^18.2.0
+      version: 18.3.1
+    tsdown:
+      specifier: ^0.22.2
+      version: 0.22.14
+    typescript:
+      specifier: '>=5 <7'
+      version: 6.0.3
+    zod:
+      specifier: 4.4.3
+      version: 4.4.3
+
 importers:
 
-  .:
+  .: {}
+
+  plugins/qbuilder:
     dependencies:
       fflate:
-        specifier: ^0.8.2
+        specifier: 'catalog:'
         version: 0.8.3
       js-yaml:
-        specifier: ^4.3.2
+        specifier: 'catalog:'
         version: 4.3.2
       zod:
-        specifier: 4.4.3
+        specifier: 'catalog:'
         version: 4.4.3
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: 4.0.6-alpha.2
+        specifier: 'catalog:'
         version: 4.0.6-alpha.2(@deepseek-ai/cordis-plugin-include@1.0.11-alpha.2)(@deepseek-ai/cordis-plugin-loader@1.0.7-alpha.2)
       '@deepseek-ai/dsh-client-connection':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)(@deepseek-ai/dsh-scope@0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2))
       '@deepseek-ai/dsh-client-locale':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-client-ui-primitives':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-client-ui-renderer':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-client-ui-settings':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-client-ui-sidebar':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-client-ui-slots':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-commands':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(db64ea77cc24ca311da6c02d494d9c55)
       '@deepseek-ai/dsh-credentials':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-home-paths':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-host-webserver':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)
       '@deepseek-ai/dsh-plugin-manager':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(f043fdbf053ff631e5c9ea801f2a3bd8)
       '@deepseek-ai/dsh-skill':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)(@deepseek-ai/dsh-llm@0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2))(@deepseek-ai/dsh-scope@0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2))
       '@deepseek-ai/dsh-storage-domain':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2)(@deepseek-ai/dsh-storage@0.2.2-alpha.3(@deepseek-ai/cordis@4.0.6-alpha.2))
       '@deepseek-ai/dsh-tools':
-        specifier: ^0.2.2-alpha.3
+        specifier: 'catalog:'
         version: 0.2.2-alpha.3(e9797d804a890f36fe7cedfa606fd654)
       '@deepseek-ai/schemastery':
-        specifier: 3.18.6-alpha.2
+        specifier: 'catalog:'
         version: 3.18.6-alpha.2
       '@types/js-yaml':
-        specifier: ^4.0.9
+        specifier: 'catalog:'
         version: 4.0.9
       '@types/node':
-        specifier: ^22.20.1
+        specifier: 'catalog:'
         version: 22.20.5
       '@types/react':
-        specifier: ~18.3.1
+        specifier: 'catalog:'
         version: 18.3.31
       lightningcss:
-        specifier: ^1.33.0
+        specifier: 'catalog:'
         version: 1.33.0
       react:
-        specifier: ^18.2.0
+        specifier: 'catalog:'
         version: 18.3.1
       react-dom:
-        specifier: ^18.2.0
+        specifier: 'catalog:'
         version: 18.3.1(react@18.3.1)
       tsdown:
-        specifier: ^0.22.2
+        specifier: 'catalog:'
         version: 0.22.14(typescript@6.0.3)
       typescript:
-        specifier: '>=5 <7'
+        specifier: 'catalog:'
         version: 6.0.3
 
 packages:
