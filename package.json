@@ -7,6 +7,6 @@
     "bundle": "pnpm -r run bundle",
     "check": "pnpm -r run check",
     "test": "pnpm -r run test",
-    "pack:all": "pnpm -r --filter './plugins/*' exec pnpm pack"
+    "pack:all": "pnpm --filter \"./plugins/**\" exec pnpm pack"
   }
 }
