@@ -126,9 +126,9 @@ export async function skillExists(directory: string, slug: string): Promise<bool
 }
 
 /**
- * Atomically replace one skill bundle directory: write into `.tmp-*`, swap it
- * into place, and clean the temp directory on any failure (the store's
- * installSkill pattern).
+ * Atomically replace one skill bundle directory: write into `.tmp-*`, move any
+ * existing bundle to `.bak-*`, swap the new bundle into place, and clean the
+ * temp directory on any failure. A failed swap restores the previous bundle.
  * @param directory - skills root.
  * @param slug - validated bundle directory name.
  * @param content - validated SKILL.md text.
@@ -146,15 +146,31 @@ export async function writeSkillFile(
   }
   await mkdir(directory, { recursive: true })
   const target = join(directory, slug)
-  if (!overwrite && await skillExists(directory, slug)) {
-    throw new SkillFileError('name_conflict', `The skill "${slug}" already exists.`, content)
-  }
   const temp = join(directory, `.tmp-${randomUUID()}`)
   await mkdir(temp, { recursive: true, mode: 0o700 })
   try {
     await writeFile(join(temp, 'SKILL.md'), content, 'utf8')
-    await rm(target, { recursive: true, force: true })
-    await rename(temp, target)
+    const exists = await skillExists(directory, slug)
+    if (exists && !overwrite) {
+      throw new SkillFileError('name_conflict', `The skill "${slug}" already exists.`, content)
+    }
+    const backup = join(directory, `.bak-${randomUUID()}`)
+    let movedExisting = false
+    try {
+      if (exists) {
+        await rename(target, backup)
+        movedExisting = true
+      }
+      await rename(temp, target)
+    } catch (error) {
+      if (movedExisting) {
+        await rename(backup, target).catch(() => {})
+      }
+      throw error
+    }
+    if (movedExisting) {
+      await rm(backup, { recursive: true, force: true }).catch(() => {})
+    }
     return join(target, 'SKILL.md')
   } catch (error) {
     await rm(temp, { recursive: true, force: true })

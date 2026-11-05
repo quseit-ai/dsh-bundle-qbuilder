@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -70,6 +70,12 @@ test('writing lands SKILL.md and refuses to overwrite by default', async () => {
     await writeFile(join(root, 'compile-skill', 'extra.txt'), 'old')
     await writeSkillFile(root, 'compile-skill', VALID.replace('Compile Skill', 'Updated Skill'), true)
     assert.ok((await readFile(path, 'utf8')).includes('Updated Skill'))
+    const entries = await readdir(root)
+    assert.equal(
+      entries.some(entry => entry.startsWith('.bak-') || entry.startsWith('.tmp-')),
+      false,
+      `staging directories were left behind: ${entries.join(', ')}`,
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }
