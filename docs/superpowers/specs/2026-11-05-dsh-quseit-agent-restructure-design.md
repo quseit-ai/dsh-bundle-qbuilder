@@ -34,7 +34,10 @@
      "multiple active Loader sources"错误;
    - 一个包只有一个 `exports["./client"]` bundle,boot graph 按包名唯一。
 4. **行显示名与行 id 无关**:管理界面按 `row.name`(模块 specifier)解析
-   `<specifier>/locale/en.json` 的 `title`/`description`/icon
+   `<specifier>/locale/en.json` 的 `meta.title`/`meta.description`/icon;
+   解析出的目录内**所有** `.json` 文件名必须是语言 id(`en`/`zh`),否则报
+   "must use a language id as its filename"——故每个 specifier 需独占一个
+   locale 目录(`app-boot/src/package-meta.ts:124-145`)
    (`app-boot/src/package-meta.ts:175-199`),subpath 粒度各自独立,缺失回退
    技术名。行 id 本身无前缀要求(stock 行叫 `llm`/`timer`),`dshx-` 只是
    本仓库旧约定。
@@ -101,10 +104,10 @@ plugins/quseit-agent/               # 唯一 workspace 包,唯一 tarball
 - locale 声明(含行描述,写明承载行"关闭=浏览器界面全灭"):
 
 ```
-exports "./locale/en.json"          → { title: "Quseit UI", description: "浏览器界面总开关…" }
-exports "./store/locale/en.json"    → { title: "Quseit Skill Store", … }
-exports "./studio/locale/en.json"   → { title: "Quseit Skill Studio", … }
-(+ 各自 zh.json)
+locale/en.json          → { meta: { title: "Quseit UI", description: "浏览器界面总开关…" } }
+store/locale/en.json    → { meta: { title: "Quseit Skill Store", … } }
+studio/locale/en.json   → { meta: { title: "Quseit Skill Studio", … } }
+(+ 各自 zh.json;exports 同路径透出,目录内不得有非语言名文件)
 ```
 
 ## 宿主半边

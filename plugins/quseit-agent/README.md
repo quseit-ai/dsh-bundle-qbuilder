@@ -22,4 +22,5 @@ pnpm test          # 单测（无需 DSH）
 node e2e/run-e2e.mjs  # 需同步 harness 副本后运行（见仓库根 README 版本纪律）
 ```
 
-行显示名/描述在 `locale/*.json`（管理界面按 subpath 解析）。
+行显示名/描述在各自的 `locale/{en,zh}.json`（`meta.title`/`meta.description`；
+管理界面按 subpath 解析，目录内只允许语言 id 文件名）。
