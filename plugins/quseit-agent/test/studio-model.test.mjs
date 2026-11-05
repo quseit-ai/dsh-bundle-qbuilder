@@ -20,10 +20,22 @@ test('a missing service or empty selection raises model_not_configured', () => {
 test('the adapter forwards prepareCall and its stream', async () => {
   const chunk = { type: 'text-delta', index: 0, text: 'hi' }
   const stream = () => (async function* () { yield chunk })()
-  const ctx = { llm: { prepareCall: async () => ({ config: { provider: 'p', model: 'm' }, stream }) } }
+  const calls = []
+  const ctx = {
+    llm: {
+      prepareCall: async (...args) => {
+        calls.push(args)
+        return { config: { provider: 'p', model: 'm', reasoningEffort: 'high' }, stream }
+      },
+    },
+  }
   const port = ctxLlmPort(ctx)
-  const call = await port.prepare({ provider: 'p', model: 'm' })
-  assert.deepEqual(call.config, { provider: 'p', model: 'm' })
+  const route = { provider: 'p', model: 'm', reasoningEffort: 'high' }
+  const signal = new AbortController().signal
+  const call = await port.prepare(route, signal)
+  assert.deepEqual(call.config, route)
+  assert.deepEqual(calls, [[route, signal]])
+  assert.equal(calls[0][1], signal)
   const seen = []
   for await (const value of call.stream()) seen.push(value)
   assert.deepEqual(seen, [chunk])
