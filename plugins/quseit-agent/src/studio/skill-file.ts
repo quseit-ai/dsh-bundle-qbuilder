@@ -125,14 +125,36 @@ export async function skillExists(directory: string, slug: string): Promise<bool
   }
 }
 
+const RETRYABLE_RENAME_CODES: ReadonlySet<string> = new Set(['EPERM', 'EBUSY', 'EACCES'])
+
 /**
- * Atomically replace one skill bundle directory: write into `.tmp-*`, move any
- * existing bundle to `.bak-*`, swap the new bundle into place, and clean the
- * temp directory on any failure. A failed swap restores the previous bundle.
+ * Rename with a short backoff. Windows hands a freshly written file to the
+ * AV scanner or indexer, whose transient handle makes the rename fail with
+ * EPERM/EBUSY; retrying a few times clears it.
+ */
+async function renameWithRetry(from: string, to: string, attempts = 6): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? ''
+      if (attempt >= attempts || !RETRYABLE_RENAME_CODES.has(code)) throw error
+      await new Promise(resolve => setTimeout(resolve, attempt * 40))
+    }
+  }
+}
+
+/**
+ * Write one skill bundle without renaming a directory. Windows rejects a
+ * directory rename while any handle (AV, indexer, media scanner) sits on the
+ * staging directory, so the swap happens at file level instead: the new text
+ * goes to `<target>/.tmp-*`, then a file rename replaces `<target>/SKILL.md`.
+ * Readers only ever see the old or the new file, never a partial write.
  * @param directory - skills root.
  * @param slug - validated bundle directory name.
  * @param content - validated SKILL.md text.
- * @param overwrite - replace an existing bundle instead of failing.
+ * @param overwrite - replace an existing SKILL.md instead of failing.
  * @returns the absolute SKILL.md path.
  */
 export async function writeSkillFile(
@@ -146,34 +168,27 @@ export async function writeSkillFile(
   }
   await mkdir(directory, { recursive: true })
   const target = join(directory, slug)
-  const temp = join(directory, `.tmp-${randomUUID()}`)
-  await mkdir(temp, { recursive: true, mode: 0o700 })
+  const existed = await skillExists(directory, slug)
+  if (existed && !overwrite) {
+    throw new SkillFileError('name_conflict', `The skill "${slug}" already exists.`, content)
+  }
+  let createdTarget = false
   try {
-    await writeFile(join(temp, 'SKILL.md'), content, 'utf8')
-    const exists = await skillExists(directory, slug)
-    if (exists && !overwrite) {
-      throw new SkillFileError('name_conflict', `The skill "${slug}" already exists.`, content)
+    if (!existed) {
+      await mkdir(target, { recursive: true, mode: 0o700 })
+      createdTarget = true
     }
-    const backup = join(directory, `.bak-${randomUUID()}`)
-    let movedExisting = false
+    const temp = join(target, `.tmp-${randomUUID()}`)
     try {
-      if (exists) {
-        await rename(target, backup)
-        movedExisting = true
-      }
-      await rename(temp, target)
+      await writeFile(temp, content, 'utf8')
+      await renameWithRetry(temp, join(target, 'SKILL.md'))
     } catch (error) {
-      if (movedExisting) {
-        await rename(backup, target).catch(() => {})
-      }
+      await rm(temp, { force: true }).catch(() => {})
       throw error
-    }
-    if (movedExisting) {
-      await rm(backup, { recursive: true, force: true }).catch(() => {})
     }
     return join(target, 'SKILL.md')
   } catch (error) {
-    await rm(temp, { recursive: true, force: true })
+    if (createdTarget) await rm(target, { recursive: true, force: true }).catch(() => {})
     throw error
   }
 }

@@ -74,7 +74,13 @@ test('writing lands SKILL.md and refuses to overwrite by default', async () => {
     assert.equal(
       entries.some(entry => entry.startsWith('.bak-') || entry.startsWith('.tmp-')),
       false,
-      `staging directories were left behind: ${entries.join(', ')}`,
+      `staging entries were left behind: ${entries.join(', ')}`,
+    )
+    const bundleEntries = await readdir(join(root, 'compile-skill'))
+    assert.equal(
+      bundleEntries.some(entry => entry.startsWith('.tmp-')),
+      false,
+      `staging files were left behind in the bundle: ${bundleEntries.join(', ')}`,
     )
   } finally {
     await rm(root, { recursive: true, force: true })
