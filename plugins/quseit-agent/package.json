@@ -28,7 +28,9 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-settings"
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
   },
@@ -48,8 +50,10 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <5",
+    "@deepseek-ai/dsh-agent-default-model": ">=0.2.1-rc.1 <0.3.0",
     "@deepseek-ai/dsh-credentials": ">=0.2.1-rc.1 <0.3.0",
     "@deepseek-ai/dsh-home-paths": ">=0.2.1-rc.1 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.1 <0.3.0",
     "@deepseek-ai/dsh-storage-domain": ">=0.2.1-rc.1 <0.3.0",
     "@deepseek-ai/dsh-tools": ">=0.2.1-rc.1 <0.3.0",
     "@deepseek-ai/schemastery": "^3.18.1"
@@ -57,12 +61,15 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:",
     "@deepseek-ai/schemastery": "catalog:",
+    "@deepseek-ai/dsh-agent-default-model": "catalog:",
     "@deepseek-ai/dsh-credentials": "catalog:",
     "@deepseek-ai/dsh-home-paths": "catalog:",
+    "@deepseek-ai/dsh-llm": "catalog:",
     "@deepseek-ai/dsh-storage-domain": "catalog:",
     "@deepseek-ai/dsh-tools": "catalog:",
     "@deepseek-ai/dsh-client-connection": "catalog:",
     "@deepseek-ai/dsh-client-locale": "catalog:",
+    "@deepseek-ai/dsh-client-ui-layout": "catalog:",
     "@deepseek-ai/dsh-client-ui-primitives": "catalog:",
     "@deepseek-ai/dsh-client-ui-renderer": "catalog:",
     "@deepseek-ai/dsh-client-ui-settings": "catalog:",
