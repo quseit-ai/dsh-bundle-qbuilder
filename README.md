@@ -1,13 +1,14 @@
 # dsh-site-plugins
 
-Quseit 站点定制 DSH 插件的 monorepo。pnpm workspace，一个插件一个子包，
-依赖版本全部收敛在根 `pnpm-workspace.yaml` 的 catalog 里。
+Quseit 站点定制 DSH 插件的 monorepo。pnpm workspace，一个插件一个子包
+（一个包内可含多个可在插件管理器里按行启停的组件），依赖版本全部收敛在根
+`pnpm-workspace.yaml` 的 catalog 里。
 
 ## 插件
 
 | 目录 | 包 | 说明 |
 | --- | --- | --- |
-| `plugins/quseit-store/` | `dsh-quseit-store` | 品牌、技能商店、智空间入口（见其目录内 README） |
+| `plugins/quseit-agent/` | `dsh-quseit-agent` | 品牌商店 + 技能工作室等多组件单包，插件管理器按行启停（见其目录内 README） |
 | `plugins/placeholder/` | `dsh-bundle-placeholder` | 叠加探针 + 新插件活模板 |
 
 ## 日常命令（仓库根执行）
@@ -51,6 +52,14 @@ tarball 落在各**插件目录**（`plugins/<name>/<pkg>-<version>.tgz`），�
 已安装的 profile 需要一次迁移：移除旧的 `dsh-bundle-qbuilder` 依赖，再把
 `plugins/quseit-store`（路径或 tarball）按新包名重新安装一次；profile 里
 `id: dshx-qbuilder` 的 `config:` 段和 patch 覆盖不受影响。
+
+## 从 dsh-quseit-store 迁移（2026-11）
+
+`plugins/quseit-store` 已并入 `plugins/quseit-agent`：一个包、一条 patch 三行
+（`quseit-skill-store` / `quseit-skill-studio` 组件行 + `quseit-agent` 承载行），
+桌面端插件管理器可按组件行启停。已安装 profile 迁移一次：卸载 `dsh-quseit-store`，
+导入 `dsh-quseit-agent` tarball（`plugins/quseit-agent` 下 `pnpm pack`）。旧行
+`dshx-qbuilder` 的 `config:` 段不再对应任何行，品牌/商店配置需在新行下重配一次。
 
 ## 环境要求
 

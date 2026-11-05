@@ -1,5 +1,6 @@
 # The dsh-bundle-placeholder patch: a stacking probe proving a second
-# site-local bundle row layers cleanly beside dshx-qbuilder in one profile.
+# site-local bundle row layers cleanly beside dshx-quseit-agent's rows in one
+# profile.
 # Kept after validation as the live template the root README points to.
 - insert:
     - id: dshx-placeholder

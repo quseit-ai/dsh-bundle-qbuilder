@@ -28,6 +28,11 @@ DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译
 | 对话 UI 形态 | **自建聊天界面 + 仿原生追问卡**:消息气泡流 + composer,追问时输入框上方弹卡(问题+文本框+跳过),编译过程渲染为聊天内步骤行 | 用户要求聊天形态并看清执行过程。否决"真会话+原生 `ask_user_question` 卡":原生问题卡绑定宿主 pending-question 通道(工具调用+waterfall),复用需跑真 DSH 会话——预设/agent 集成面未验证、studio 会话混入普通会话列表、流程可控性降低;`conversation.chat.flow` 为 session 单占位 slot,原生聊天界面不可嵌入自有面板(仅内容行级 Factory 可复用) |
 | LLM 通道 | 进程内 `ctx.llm.prepareCall`(`dsh-llm`) | DSH 无独立 LLM 网关进程;`dsh-api-gateway` 是客户端↔宿主 RPC 传输层,与模型无关 |
 
+> 2026-11-05 修订:归属决策已被 `2026-11-05-dsh-quseit-agent-restructure-design.md`
+> 取代——studio 不再独立成包,作为 `dsh-quseit-agent` 的组件落在
+> `src/studio/`(行 id `quseit-skill-studio`,宿主入口 `./studio`,client 注册进
+> `src/client/index.ts` 的组件表)。下文"工程脚手架"节按此解读。
+
 ## 参考实现(qagent-webui panels.js)
 
 `qagent-webui/static/panels.js` 约 5604–6478 行,要点:
