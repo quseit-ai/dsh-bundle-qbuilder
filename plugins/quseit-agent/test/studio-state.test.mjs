@@ -107,6 +107,24 @@ test('answering a followup records the answer on the asking bubble', () => {
   assert.equal(state.active, null)
 })
 
+test('the fallback coverage scan ignores the welcome bubble and the reply itself', () => {
+  let state = createStudioState()
+  state = appendUser(state, '做一个技能')
+  state = appendAssistantPlaceholder(state)
+  const id = state.messages.at(-1).id
+  state = finishAssistant(state, id, '好的，我来整理。')
+  state = acceptReply(state, id, '好的，我来整理。')
+  assert.equal(state.coverage.problem.status, 'unmentioned')
+
+  let seeded = createStudioState()
+  seeded = appendUser(seeded, '这个技能要解决问题定位')
+  seeded = appendAssistantPlaceholder(seeded)
+  const problemId = seeded.messages.at(-1).id
+  seeded = finishAssistant(seeded, problemId, '好的，我来整理。')
+  seeded = acceptReply(seeded, problemId, '好的，我来整理。')
+  assert.equal(seeded.coverage.problem.status, 'partial')
+})
+
 test('the SSE decoder emits events split across chunks', () => {
   const decoder = new SseDecoder()
   assert.deepEqual(decoder.push('data: {"a"'), [])

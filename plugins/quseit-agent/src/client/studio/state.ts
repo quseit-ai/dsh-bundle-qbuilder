@@ -109,7 +109,10 @@ export function finishAssistant(state: StudioState, id: string, rawText: string)
  */
 export function acceptReply(state: StudioState, id: string, rawText: string): StudioState {
   const { coverageUpdates, followupCard, cleanContent } = extractStructuredData(rawText)
-  const allText = state.messages.map(message => message.content).join(' ') + ' ' + rawText
+  const allText = state.messages
+    .filter(message => message.id !== 'welcome' && message.id !== id)
+    .map(message => message.content)
+    .join(' ') + ' ' + rawText
   const coverage = Object.keys(coverageUpdates).length === 0
     ? fallbackCoverageUpdate(state.coverage, allText)
     : applyCoverageUpdates(state.coverage, coverageUpdates)
