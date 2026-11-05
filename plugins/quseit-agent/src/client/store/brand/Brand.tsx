@@ -1,8 +1,8 @@
 import { FishLogo } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import logo from '../assets/logo-qbuilder.png'
+import logo from '../../assets/logo-qbuilder.png'
 
-/** Brand snapshot injected by `dshx-qbuilder` before first paint. */
+/** Brand snapshot injected by the quseit-skill-store host half before first paint. */
 interface BrandSnapshot {
   productName: string
   replaceLogo?: boolean
