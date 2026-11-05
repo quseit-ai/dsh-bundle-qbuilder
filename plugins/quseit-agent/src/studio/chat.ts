@@ -57,8 +57,11 @@ function toRequestMessages(
     }))
 }
 
-/** Wrap an unexpected model failure so the wire reports `provider_error`. */
-function providerFailure(error: unknown): unknown {
+/**
+ * Wrap an unexpected model failure so the wire reports `provider_error`.
+ * Shared with the compile route so both routes report the same wire codes.
+ */
+export function providerFailure(error: unknown): unknown {
   if (error instanceof HttpError || error instanceof ModelUnavailableError) return error
   const message = error instanceof Error && error.message !== ''
     ? error.message

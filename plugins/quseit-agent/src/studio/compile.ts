@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, RequestMessage } from '@deepseek-ai/dsh-llm'
 import { GENERATION_SYSTEM_PROMPT, buildGenerationPrompt } from '../shared/prompts.ts'
+import { providerFailure } from './chat.ts'
 import { HttpError, failResponse, readJson, sseData, sseDone, sseEvent, sseStart } from './http.ts'
 import type { LlmPort, ModelRoute } from './model.ts'
 import {
@@ -177,7 +178,7 @@ export async function handleCompile(
     sseDone(res)
   } catch (error) {
     deps.logger.warn('quseit-skill-studio: compile failed', error)
-    failResponse(res, error)
+    failResponse(res, providerFailure(error))
   } finally {
     clearTimeout(timer)
     res.end()

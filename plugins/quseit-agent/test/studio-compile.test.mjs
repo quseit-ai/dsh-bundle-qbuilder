@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
 import { handleCompile } from '../src/studio/compile.ts'
+import { ModelUnavailableError } from '../src/studio/model.ts'
 
 function request(body) {
   return Readable.from([Buffer.from(JSON.stringify(body))])
@@ -137,6 +138,26 @@ test('a still-invalid product ends at the validate phase with the raw text', asy
     assert.ok(res.text().includes('invalid_frontmatter'))
     assert.ok(res.text().includes('# still invalid'))
     assert.equal(res.text().includes('data: [DONE]'), false)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('model failures use the shared provider and model wire codes', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-compile-'))
+  try {
+    const provider = response()
+    await handleCompile(request({ transcript: '# chat' }), provider, deps(root, {
+      port: { async prepare() { throw new Error('401 unauthorized') } },
+    }))
+    assert.ok(provider.text().includes('provider_error'))
+    assert.equal(provider.text().includes('internal_error'), false)
+
+    const unavailable = response()
+    await handleCompile(request({ transcript: '# chat' }), unavailable, deps(root, {
+      route: () => { throw new ModelUnavailableError() },
+    }))
+    assert.ok(unavailable.text().includes('model_not_configured'))
   } finally {
     await rm(root, { recursive: true, force: true })
   }
