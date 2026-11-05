@@ -1,12 +1,16 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-connection'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
+import type {} from '@deepseek-ai/dsh-host-webserver'
+// Side-effect type import: declaration-merges `ctx.emit` for the catalog refresh.
+import type {} from '@deepseek-ai/dsh-plugin-manager/types'
 import z from '@deepseek-ai/schemastery'
+import { handleChat } from './chat.ts'
+import { handleCompile } from './compile.ts'
+import { failResponse } from './http.ts'
+import { ctxLlmPort, resolveDefaultRoute } from './model.ts'
 
-/**
- * The quseit-skill-studio component: guided skill compilation. Routes and the
- * browser half are wired in later tasks; this task only fixes the row's config
- * surface and the services the component requires.
- */
 export interface Config {
   /** Directory receiving `<slug>/SKILL.md` bundles; the watched user skill root by default. */
   skillsDir: string
@@ -28,4 +32,61 @@ export const Config: z<Config> = z.object({
 export const name = 'quseit-skill-studio'
 export const inject = ['webServer', 'connection', 'llm', 'logger']
 
-export function apply(_ctx: Context, _config: Config): void {}
+const PREFIX = '/api/skill-studio'
+
+/**
+ * Mount the studio's two exact routes. The component row is the on/off switch:
+ * while it is disabled these routes are not registered at all.
+ */
+export function apply(ctx: Context, config: Config): void {
+  const port = ctxLlmPort(ctx)
+
+  function route(
+    path: '/chat' | '/compile',
+    run: (req: IncomingMessage, res: ServerResponse) => Promise<void>,
+  ): void {
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: `${PREFIX}${path}`,
+      handler: async (req, res) => {
+        const admission = ctx.connection.admit(req)
+        if ('rejection' in admission) {
+          res.writeHead(admission.rejection, { 'cache-control': 'no-store' })
+          res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
+          return
+        }
+        if (req.method !== 'POST') {
+          res.writeHead(405, { allow: 'POST, HEAD', 'cache-control': 'no-store' })
+          res.end()
+          return
+        }
+        try {
+          await run(req, res)
+        } catch (error) {
+          failResponse(res, error)
+        }
+      },
+    }), `quseit-skill-studio: POST ${PREFIX}${path}`)
+  }
+
+  route('/chat', (req, res) => handleChat(req, res, {
+    port,
+    route: () => resolveDefaultRoute(ctx),
+    maxBodyBytes: config.maxBodyBytes,
+    timeoutMs: config.timeoutMs,
+    logger: ctx.logger,
+  }))
+  route('/compile', (req, res) => handleCompile(req, res, {
+    port,
+    route: () => resolveDefaultRoute(ctx),
+    skillsDir: config.skillsDir,
+    maxBodyBytes: config.maxBodyBytes,
+    maxSkillFileBytes: config.maxSkillFileBytes,
+    timeoutMs: config.timeoutMs,
+    // The browser skill catalog refreshes on this event; its reason union is
+    // closed ('plugin' | 'bundle' | 'install' | 'remove') and a compiled skill
+    // is an install from the catalog's point of view.
+    announce: () => { ctx.emit('plugin-manager/changed', { reason: 'install' }) },
+    logger: ctx.logger,
+  }))
+}
