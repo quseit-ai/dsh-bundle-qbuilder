@@ -1,0 +1,14 @@
+.chat { display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 12px; }
+.stream { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 2px 16px; }
+.bubble { max-width: 82%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.assistant { align-self: flex-start; background: var(--dsh-surface-raised, #1d1d1d); }
+.user { align-self: flex-end; background: var(--dsh-accent-soft, #1f3a5f); }
+.streaming { opacity: .9; }
+.typing { opacity: .6; }
+.settled { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--dsh-border-subtle, #2a2a2a); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.settledQuestion { opacity: .55; }
+.settledAnswer { font-weight: 500; }
+.composer { display: flex; gap: 10px; align-items: flex-end; }
+.input { flex: 1; resize: vertical; min-height: 64px; max-height: 220px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsh-border-subtle, #2a2a2a); background: var(--dsh-surface, #151515); color: inherit; font: inherit; }
+.send { padding: 9px 18px; border-radius: 9px; border: 0; background: var(--dsh-accent, #4f8cff); color: #fff; font: inherit; cursor: pointer; }
+.send:disabled { opacity: .45; cursor: default; }
