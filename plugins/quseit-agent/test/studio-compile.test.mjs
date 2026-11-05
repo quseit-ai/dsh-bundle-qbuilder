@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -158,6 +158,22 @@ test('model failures use the shared provider and model wire codes', async () => 
       route: () => { throw new ModelUnavailableError() },
     }))
     assert.ok(unavailable.text().includes('model_not_configured'))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('a filesystem write failure is reported at the write phase', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-compile-'))
+  const blocker = join(root, 'not-a-directory')
+  try {
+    await writeFile(blocker, 'occupied', 'utf8')
+    const res = response()
+    await handleCompile(request({ content: VALID }), res, deps(blocker))
+    const text = res.text()
+    assert.ok(text.includes('"step":"write","status":"error"'))
+    assert.ok(text.includes('write_error'))
+    assert.equal(text.includes('data: [DONE]'), false)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

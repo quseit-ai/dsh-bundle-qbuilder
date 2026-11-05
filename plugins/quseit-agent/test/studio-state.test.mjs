@@ -75,6 +75,29 @@ test('accepting a reply strips protocol from the visible content', () => {
   assert.equal(assistant.streaming, false)
 })
 
+test('a protocol-only reply keeps its raw text visible instead of blanking', () => {
+  let state = createStudioState()
+  state = appendUser(state, '做一个技能')
+  state = appendAssistantPlaceholder(state)
+  const id = state.messages.at(-1).id
+  state = finishAssistant(state, id, COVERAGE)
+  state = acceptReply(state, id, COVERAGE)
+  const assistant = state.messages.find(message => message.id === id)
+  assert.equal(assistant.content, COVERAGE)
+  assert.notEqual(assistant.content, '')
+})
+
+test('an empty reply blanks the bubble at the state layer, so the hook returns early', () => {
+  let state = createStudioState()
+  state = appendUser(state, '做一个技能')
+  state = appendAssistantPlaceholder(state)
+  const id = state.messages.at(-1).id
+  state = finishAssistant(state, id, '❌ x')
+  state = acceptReply(state, id, '')
+  const assistant = state.messages.find(message => message.id === id)
+  assert.equal(assistant.content, '')
+})
+
 test('the transcript marks skipped followups', () => {
   let state = conversation()
   state = appendAssistantPlaceholder(state)

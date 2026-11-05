@@ -137,8 +137,12 @@ export function useStudio(strings: Record<StudioKey, string>): StudioApi {
       setState(current => finishAssistant(current, assistantId, `❌ ${failed!}`))
       return
     }
+    if (raw === '') {
+      setState(current => finishAssistant(current, assistantId, `❌ ${strings.emptyReply}`))
+      return
+    }
     setState(current => acceptReply(
-      finishAssistant(current, assistantId, raw === '' ? `❌ ${strings.emptyReply}` : raw),
+      finishAssistant(current, assistantId, raw),
       assistantId,
       raw,
     ))

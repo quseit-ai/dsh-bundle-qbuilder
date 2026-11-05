@@ -122,7 +122,10 @@ export function acceptReply(state: StudioState, id: string, rawText: string): St
     coverage,
     sending: false,
   }
-  next = replaceMessage(next, id, message => ({ ...message, content: cleanContent, streaming: false }))
+  // A reply made only of protocol blocks parses to empty prose; keep the raw
+  // text visible instead of blanking the bubble.
+  const visible = cleanContent === '' ? rawText : cleanContent
+  next = replaceMessage(next, id, message => ({ ...message, content: visible, streaming: false }))
 
   if (followupCard === null) return next
   const count = followupCard.dimension === null

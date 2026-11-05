@@ -36,7 +36,7 @@ export function CoveragePanel({ coverage, strings }: CoveragePanelInjected) {
         {COVERAGE_KEYS.map((key) => {
           const dimension = coverage[key]
           return (
-            <li key={key} className={`${css.row} ${css[dimension.status]}`}>
+            <li key={key} className={`${css.row} ${css[dimension.status] ?? ''}`}>
               <span className={css.dot} aria-hidden="true" />
               <span className={css.label}>{strings[LABEL_KEYS[key]]}</span>
               <span className={css.status}>{strings[STATUS_KEYS[dimension.status]]}</span>

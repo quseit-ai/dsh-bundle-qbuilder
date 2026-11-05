@@ -171,7 +171,20 @@ export async function handleCompile(
     }
     phase(res, 'validate', 'done', { slug })
 
-    const path = await writeSkillFile(deps.skillsDir, slug, parsed.content, body.overwrite)
+    let path: string
+    try {
+      path = await writeSkillFile(deps.skillsDir, slug, parsed.content, body.overwrite)
+    } catch (error) {
+      if (error instanceof SkillFileError) {
+        phase(res, 'write', 'error', { code: error.code, message: error.message, raw })
+      } else {
+        phase(res, 'write', 'error', {
+          code: 'write_error',
+          message: error instanceof Error ? error.message : String(error),
+        })
+      }
+      return
+    }
     phase(res, 'write', 'done', { slug, path })
     deps.announce('compile')
     sseEvent(res, 'result', { slug, path, content: parsed.content })

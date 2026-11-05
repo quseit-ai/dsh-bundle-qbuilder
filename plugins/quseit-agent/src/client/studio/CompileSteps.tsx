@@ -31,7 +31,7 @@ export function CompileSteps({ steps, error, strings }: CompileStepsInjected) {
       {ORDER.map((step) => {
         const status = steps[step]
         return (
-          <div key={step} className={`${css.row} ${css[status]}`}>
+          <div key={step} className={`${css.row} ${css[status] ?? ''}`}>
             <span className={css.icon} aria-hidden="true" />
             <span className={css.label}>{strings[LABEL_KEYS[step]]}</span>
             <span className={css.status}>{strings[STATUS_KEYS[status]]}</span>
