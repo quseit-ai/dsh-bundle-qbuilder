@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Quseit 界面",
+    "title": "Quseit Agent",
     "description": "Quseit 插件的浏览器界面总开关。关闭本行将移除全部浏览器界面,宿主功能继续运行。"
   }
 }

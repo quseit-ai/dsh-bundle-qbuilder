@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Quseit UI",
+    "title": "Quseit Agent",
     "description": "Browser surfaces of the Quseit plugin. Switching this row off removes every browser surface while host components keep running."
   }
 }
