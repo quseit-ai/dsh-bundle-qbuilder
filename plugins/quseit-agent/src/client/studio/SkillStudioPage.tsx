@@ -35,7 +35,7 @@ export function SkillStudioPage({ strings }: PageProps) {
         <button
           className={css.compile}
           type="button"
-          disabled={studio.state.sending || studio.state.messages.length < 2}
+          disabled={studio.state.sending || studio.compiling || studio.state.messages.length < 2}
           onClick={() => { void studio.compile() }}
         >
           {studio.compiling ? strings.compiling : strings.compile}

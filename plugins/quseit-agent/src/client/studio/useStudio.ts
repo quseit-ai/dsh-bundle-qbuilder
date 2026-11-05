@@ -152,6 +152,13 @@ export function useStudio(strings: Record<StudioKey, string>): StudioApi {
     setState(current => draftFollowupState(current, value))
   }, [])
 
+  const dismissCompiled = useCallback((): void => {
+    setCompiled(undefined)
+    setCompileError(undefined)
+    setRawProduct(undefined)
+    setConflict(false)
+  }, [])
+
   const compile = useCallback(async (overwrite = false, content?: string): Promise<void> => {
     if (busy.current) return
     busy.current = true
@@ -209,6 +216,6 @@ export function useStudio(strings: Record<StudioKey, string>): StudioApi {
     conflict,
     rawProduct,
     compiled,
-    dismissCompiled: () => setCompiled(undefined),
+    dismissCompiled,
   }
 }
