@@ -1,0 +1,28 @@
+# The dsh-quseit-agent patch: one site-local package, three rows. Component
+# rows name subpath exports of this package and mount one host fiber each, so
+# the plugin manager can switch every component off alone; the carrier row
+# names the package exactly — only an exact-name row contributes the browser
+# bundle (client-modules resolves client sources by exact package specifier),
+# so switching the carrier row off removes every browser surface while host
+# components keep running.
+#
+# Stock surface this bundle replaces, carried over from the dsh-quseit-store
+# patch verbatim: DeepSeek account settings stay in the state that deployment
+# pinned.
+- id: ui-settings-account
+  disabled: false
+
+- insert:
+    # Brand injector, skill store, and AgentSpace entry (host): pack/preview/
+    # publish to the Quseit SaaS, library, purchase, and installation below
+    # $DSH_HOME/store-skills. Per-section config nests under brand/store/
+    # agentSpace as before.
+    - id: quseit-skill-store
+      name: 'dsh-quseit-agent/store'
+    # Skill studio (host): guided SKILL.md compiler; placeholder until the
+    # studio component lands (docs/superpowers/specs/2026-11-05-dsh-skill-studio-design.md).
+    - id: quseit-skill-studio
+      name: 'dsh-quseit-agent/studio'
+    # Browser bundle carrier: no host behavior, mounts nothing.
+    - id: quseit-agent
+      name: 'dsh-quseit-agent'
