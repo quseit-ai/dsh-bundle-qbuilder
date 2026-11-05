@@ -40,6 +40,7 @@ export interface BrandSnapshot {
     orgCode: string
     aasPlatform: boolean
   }
+  /** Site page the sign-in dialog links to as its sign-up entry; empty hides it. */
   skillsStoreHomeUrl: string
 }
 
@@ -91,7 +92,9 @@ export function defaultBrandSnapshot(desktop: boolean): BrandSnapshot {
     auth: desktop
       ? { enabled: true, apiBaseUrl: 'https://api.quseit.cn', orgCode: 'QUSEIT66', aasPlatform: true }
       : { enabled: false, apiBaseUrl: '', orgCode: '', aasPlatform: true },
-    skillsStoreHomeUrl: '',
+    // The sign-in dialog offers this page as the registration entry on both
+    // surfaces; a deployed `skills_store_home_url` overrides it key by key.
+    skillsStoreHomeUrl: 'https://www.quseit.com/dsh-qbuilder/',
   }
 }
 

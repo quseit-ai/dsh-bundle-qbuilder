@@ -6,6 +6,8 @@ import logo from '../assets/logo-qbuilder.png'
 interface BrandSnapshot {
   productName: string
   replaceLogo?: boolean
+  /** Site page the sign-in dialog links to as its sign-up entry; absent hides it. */
+  skillsStoreHomeUrl?: string
 }
 
 declare global {

@@ -39,6 +39,8 @@ export interface SkillStoreStrings {
   signedInAs: string
   sessionExpired: string
   loginFailed: string
+  signUpPrompt: string
+  signUp: string
   email: string
   password: string
   cancel: string
@@ -49,6 +51,8 @@ export interface SkillStoreStrings {
 
 export interface SkillStoreInjected {
   strings: SkillStoreStrings
+  /** Sign-up page URL from the brand snapshot; an empty string hides the hint. */
+  signUpUrl: string
   account(): Promise<AccountView>
   login(email: string, password: string): Promise<unknown>
   logout(): Promise<unknown>
@@ -178,7 +182,7 @@ function isUnauthorized(error: unknown): boolean {
  */
 export function SkillStoreSection(props: StoreProps) {
   const {
-    strings, account, login, logout, agentSpaceEnabled, openAgentSpace,
+    strings, signUpUrl, account, login, logout, agentSpaceEnabled, openAgentSpace,
     library, installed, install, uninstall,
   } = props
   const [auth, setAuth] = useState<AuthState>({ phase: 'checking' })
@@ -475,6 +479,14 @@ export function SkillStoreSection(props: StoreProps) {
               onChange={event => setPassword(event.target.value)} />
           </label>
           {loginError === undefined ? null : <p className={css.loginError} role="alert">{loginError}</p>}
+          {signUpUrl === '' ? null : (
+            <p className={css.signUpHint}>
+              {strings.signUpPrompt}{' '}
+              <a className={css.signUpLink} href={signUpUrl} target="_blank" rel="noopener noreferrer">
+                {strings.signUp}
+              </a>
+            </p>
+          )}
         </form>
       </Modal>
     </section>

@@ -351,3 +351,22 @@
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
 }
+
+/* Sign-up entry below the credentials: the link leaves for the site page. */
+.signUpHint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  text-align: center;
+}
+
+.signUpLink {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+@media (hover: hover) {
+  .signUpLink:hover {
+    text-decoration: underline;
+  }
+}

@@ -44,6 +44,8 @@ export function apply(ctx: ClientContext): void {
   ))
   const injected: SkillStoreInjected = {
     strings,
+    // The brand snapshot carries the sign-up page; an empty/absent URL hides the hint.
+    signUpUrl: window.__DSHX_BRAND__?.skillsStoreHomeUrl ?? '',
     account: async () => {
       const body = await request<{ linked?: unknown; email?: unknown }>('account')
       return {

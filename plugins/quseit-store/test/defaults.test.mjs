@@ -20,7 +20,7 @@ test('a Desktop install defaults to the site platform account', () => {
     productName: 'DeepSeek Harness',
     replaceLogo: true,
     auth: { enabled: true, apiBaseUrl: 'https://api.quseit.cn', orgCode: 'QUSEIT66', aasPlatform: true },
-    skillsStoreHomeUrl: '',
+    skillsStoreHomeUrl: 'https://www.quseit.com/dsh-qbuilder/',
   })
 })
 
@@ -28,6 +28,11 @@ test('a Web install leaves the site account to the skill store', () => {
   assert.deepEqual(defaultBrandSnapshot(false).auth, {
     enabled: false, apiBaseUrl: '', orgCode: '', aasPlatform: true,
   })
+})
+
+test('both surfaces link sign-up visitors to the product page', () => {
+  assert.equal(defaultBrandSnapshot(true).skillsStoreHomeUrl, 'https://www.quseit.com/dsh-qbuilder/')
+  assert.equal(defaultBrandSnapshot(false).skillsStoreHomeUrl, 'https://www.quseit.com/dsh-qbuilder/')
 })
 
 test('the bundle ships the default brand file', async () => {

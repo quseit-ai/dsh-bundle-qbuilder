@@ -1,7 +1,7 @@
 {
   "name": "dsh-quseit-store",
   "description": "Site-local Quseit store plugin: brand, skill store, and AgentSpace over the stock web profile",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "main": "lib/index.js",

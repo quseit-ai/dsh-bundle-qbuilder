@@ -84,6 +84,8 @@ bundle 行只有一行，分区配置嵌在 `config` 下：
 品牌默认值按面区分：Desktop 默认使用站点平台账号（`https://api.quseit.cn` / `QUSEIT66`），
 Web 默认关闭 `auth.enabled`、由技能商店自己发起登录。部署侧的 `$DSH_HOME/brand.yml`
 按键覆盖打包值；`brand.yml` 的 `product.replace_logo` 控制是否替换侧栏标志。
+`skills_store_home_url`（默认 `https://www.quseit.com/dsh-qbuilder/`）是登录弹窗底部
+「还没有账号？注册新账号」链接的落点，置空即隐藏该链接。
 
 ## 测试
 
