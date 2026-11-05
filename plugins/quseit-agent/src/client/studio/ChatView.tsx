@@ -80,18 +80,20 @@ export function ChatView(props: ChatViewInjected) {
         )}
 
       <form className={css.composer} onSubmit={submit}>
-        <textarea
-          className={css.input}
-          rows={3}
-          value={draft}
-          disabled={sending || active !== null}
-          placeholder={strings.placeholder}
-          onChange={event => setDraft(event.target.value)}
-          onKeyDown={keyDown}
-        />
-        <button className={css.send} type="submit" disabled={sending || active !== null || draft.trim() === ''}>
-          {sending ? strings.sending : strings.send}
-        </button>
+        <div className={css.composerBox}>
+          <textarea
+            className={css.input}
+            rows={2}
+            value={draft}
+            disabled={sending || active !== null}
+            placeholder={strings.placeholder}
+            onChange={event => setDraft(event.target.value)}
+            onKeyDown={keyDown}
+          />
+          <button className={css.send} type="submit" disabled={sending || active !== null || draft.trim() === ''}>
+            {sending ? strings.sending : strings.send}
+          </button>
+        </div>
       </form>
     </div>
   )

@@ -1,14 +1,133 @@
-.chat { display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 12px; }
-.stream { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 2px 16px; }
-.bubble { max-width: 82%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-.assistant { align-self: flex-start; background: var(--dsh-surface-raised, #1d1d1d); }
-.user { align-self: flex-end; background: var(--dsh-accent-soft, #1f3a5f); }
-.streaming { opacity: .9; }
-.typing { opacity: .6; }
-.settled { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--dsh-border-subtle, #2a2a2a); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
-.settledQuestion { opacity: .55; }
-.settledAnswer { font-weight: 500; }
-.composer { display: flex; gap: 10px; align-items: flex-end; }
-.input { flex: 1; resize: vertical; min-height: 64px; max-height: 220px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsh-border-subtle, #2a2a2a); background: var(--dsh-surface, #151515); color: inherit; font: inherit; }
-.send { padding: 9px 18px; border-radius: 9px; border: 0; background: var(--dsh-accent, #4f8cff); color: #fff; font: inherit; cursor: pointer; }
-.send:disabled { opacity: .45; cursor: default; }
+/* Studio chat column: bubbles use the host's alias tokens so light and dark
+ * themes both resolve, and the column stays centered at a readable width. */
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.stream {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 2px 24px;
+}
+
+.bubble {
+  max-width: 86%;
+  padding: 10px 14px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.assistant {
+  align-self: flex-start;
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+.user {
+  align-self: flex-end;
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+}
+
+.streaming {
+  opacity: .85;
+}
+
+.typing {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.settled {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--dsw-alias-border-l3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.settledQuestion {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.settledAnswer {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.composer {
+  padding: 0 0 20px;
+}
+
+.composerBox {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-base);
+  transition: border-color .15s ease;
+}
+
+.composerBox:focus-within {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+
+.input {
+  flex: 1;
+  min-height: 44px;
+  max-height: 160px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  resize: none;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.send {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover);
+}
+
+.send:disabled {
+  opacity: .4;
+  cursor: default;
+}
