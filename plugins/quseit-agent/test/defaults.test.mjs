@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   BUILTIN_BRAND_FILE, defaultBrandSnapshot, isDesktopProfile, resolveBrand,
+  resolveBuiltinBrandFile,
 } from '../src/store/brand.ts'
+
+const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+test('the bundled brand file resolves from both source and built entry layouts', () => {
+  const source = resolveBuiltinBrandFile(
+    pathToFileURL(join(PLUGIN_ROOT, 'src', 'store', 'brand.ts')).href,
+  )
+  const built = resolveBuiltinBrandFile(
+    pathToFileURL(join(PLUGIN_ROOT, 'lib', 'store.js')).href,
+  )
+  assert.equal(source, join(PLUGIN_ROOT, 'brand.yml'))
+  assert.equal(built, join(PLUGIN_ROOT, 'brand.yml'))
+})
 
 test('the Desktop profile is recognized from its profile root', () => {
   assert.equal(isDesktopProfile('file:///home/me/.dsh/profiles/desktop/'), true)

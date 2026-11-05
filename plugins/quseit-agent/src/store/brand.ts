@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
@@ -17,13 +19,31 @@ export const BRAND_GLOBAL_KEY = '__DSHX_BRAND__'
 export const BRAND_SERVICE = 'dshxBrand'
 
 /**
- * Package-owned brand file, resolved from the built entry (`lib/index.js` →
- * package root) and from `src/index.ts` during tests. It ships with the bundle
- * so an install carries the site's brand without a `$DSH_HOME` file; the
- * deployed `brandFile` overrides it key by key. A package without the file
- * keeps the code defaults.
+ * Walk up from a module file to its nearest package root and return the brand
+ * file there. A fixed `../../` works from `src/store/brand.ts` but resolves to
+ * the package's parent from the built `lib/store.js`, which made installed
+ * builds silently fall back to the code defaults (and thus replace the logo
+ * despite the bundled file saying not to).
+ * @param moduleUrl - the importing module's URL (`import.meta.url`).
+ * @returns the absolute path to the packaged `brand.yml`.
  */
-export const BUILTIN_BRAND_FILE = fileURLToPath(new URL('../../brand.yml', import.meta.url))
+export function resolveBuiltinBrandFile(moduleUrl: string): string {
+  let directory = dirname(fileURLToPath(moduleUrl))
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (existsSync(join(directory, 'package.json'))) return join(directory, 'brand.yml')
+    const parent = dirname(directory)
+    if (parent === directory) break
+    directory = parent
+  }
+  return join(dirname(fileURLToPath(moduleUrl)), '..', '..', 'brand.yml')
+}
+
+/**
+ * Package-owned brand file. It ships with the bundle so an install carries the
+ * site's brand without a `$DSH_HOME` file; the deployed `brandFile` overrides
+ * it key by key. A package without the file keeps the code defaults.
+ */
+export const BUILTIN_BRAND_FILE = resolveBuiltinBrandFile(import.meta.url)
 
 /**
  * Brand snapshot consumed by client packages. Field names follow the
