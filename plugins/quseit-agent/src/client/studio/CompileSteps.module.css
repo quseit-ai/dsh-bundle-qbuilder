@@ -1,0 +1,11 @@
+.steps { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--dsh-surface-raised, #1d1d1d); font-size: 12px; }
+.row { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; opacity: .55; }
+.running, .done { opacity: 1; }
+.icon { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; }
+.running .icon { border-color: var(--dsh-accent, #4f8cff); border-right-color: transparent; animation: spin .8s linear infinite; }
+.done .icon { background: #22c55e; border-color: #22c55e; }
+.error .icon { background: #ef4444; border-color: #ef4444; }
+.skipped .icon { border-style: dashed; }
+.status { opacity: .65; }
+.error { margin: 0; color: #ef4444; }
+@keyframes spin { to { transform: rotate(360deg); } }

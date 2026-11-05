@@ -1,5 +1,6 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import * as storeClient from './store/index.ts'
+import * as studioClient from './studio/index.ts'
 import { enabledComponents, reconcileComponents, type InventoryEntry } from './enablement.ts'
 
 /**
@@ -21,15 +22,15 @@ type GlueContext = ClientContext & { readonly remote: RemoteFace }
 
 /**
  * The package's single browser bundle. Registers every component's UI as a
- * child fiber gated by the plugin-manager rows: the store component mounts
- * while its row runs, the studio component joins when it lands. When the
- * inventory cannot be read the fallback mounts every registered component
- * (the pre-glue behavior), logged once, never blocking boot.
+ * child fiber gated by the plugin-manager rows: each component mounts while
+ * its row runs. When the inventory cannot be read the fallback mounts every
+ * registered component (the pre-glue behavior), logged once, never blocking
+ * boot.
  */
 export const inject = ['slots', 'locale', 'remote', 'remote.pluginInventory']
 
-/** Component registry: row subpath → browser half. The studio entry lands with the studio. */
-const COMPONENTS: Readonly<Record<string, object | undefined>> = { store: storeClient }
+/** Component registry: row subpath → browser half. */
+const COMPONENTS: Readonly<Record<string, object | undefined>> = { store: storeClient, studio: studioClient }
 
 export function apply(ctx: ClientContext): void {
   const remote = (ctx as GlueContext).remote
