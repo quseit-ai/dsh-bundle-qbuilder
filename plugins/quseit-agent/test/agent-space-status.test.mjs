@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { deploymentOffersAgentSpace, orgHasAgentSpace } from '../src/agent-space/status.ts'
+import { deploymentOffersAgentSpace, orgHasAgentSpace } from '../src/store/agent-space/status.ts'
 
 /** One `/api/v1/auth/me` body with the active tenant and its membership. */
 function identity(activeTenant, memberships) {

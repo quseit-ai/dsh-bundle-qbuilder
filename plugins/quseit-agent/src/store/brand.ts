@@ -23,7 +23,7 @@ export const BRAND_SERVICE = 'dshxBrand'
  * deployed `brandFile` overrides it key by key. A package without the file
  * keeps the code defaults.
  */
-export const BUILTIN_BRAND_FILE = fileURLToPath(new URL('../brand.yml', import.meta.url))
+export const BUILTIN_BRAND_FILE = fileURLToPath(new URL('../../brand.yml', import.meta.url))
 
 /**
  * Brand snapshot consumed by client packages. Field names follow the

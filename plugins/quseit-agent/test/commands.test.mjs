@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { SaasError } from '../src/skill-pack/index.ts'
-import { ContentChangedError } from '../src/agent-space/push.ts'
-import { registerStoreCommands } from '../src/store/commands.ts'
-import { registerAgentSpaceCommands } from '../src/agent-space/commands.ts'
+import { SaasError } from '../src/store/skill-pack/index.ts'
+import { ContentChangedError } from '../src/store/agent-space/push.ts'
+import { registerStoreCommands } from '../src/store/store/commands.ts'
+import { registerAgentSpaceCommands } from '../src/store/agent-space/commands.ts'
 
 const SIGNAL = new AbortController().signal
 const HUB = 'quseit-skill-publish-to-hub'

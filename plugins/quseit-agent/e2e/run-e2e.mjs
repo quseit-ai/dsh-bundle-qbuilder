@@ -30,7 +30,7 @@ const STEP_TIMEOUT_MS = 180_000
 const TOKEN = 'test-token'
 const ORG = 'QUSEIT66'
 
-const { packSkill } = await import(pathToFileURL(join(PLUGIN_ROOT, 'lib', 'index.js')).href)
+const { packSkill } = await import(pathToFileURL(join(PLUGIN_ROOT, 'lib', 'store.js')).href)
 
 let passed = 0
 const failures = []
@@ -196,8 +196,8 @@ async function main() {
   // Later layers override by row id; config is a whole-row replacement, so
   // every non-default key this harness needs is restated here.
   writeFileSync(join(home, 'profiles', 'web', 'cordis.patch.yml'), [
-    '- id: dshx-qbuilder',
-    '  name: dsh-quseit-store',
+    '- id: quseit-skill-store',
+    '  name: dsh-quseit-agent/store',
     '  config:',
     '    store:',
     `      apiBaseUrl: ${mock.url}`,
@@ -207,6 +207,8 @@ async function main() {
     `      apiBaseUrl: ${mock.url}`,
     `      orgCode: ${ORG}`,
     '      enabled: true',
+    '- id: quseit-agent',
+    '  name: dsh-quseit-agent',
     '',
   ].join('\n'))
 

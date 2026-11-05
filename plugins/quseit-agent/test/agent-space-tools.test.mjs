@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { SaasError } from '../src/skill-pack/index.ts'
-import { ContentChangedError } from '../src/agent-space/push.ts'
-import { registerAgentSpaceTools } from '../src/agent-space/tools.ts'
+import { SaasError } from '../src/store/skill-pack/index.ts'
+import { ContentChangedError } from '../src/store/agent-space/push.ts'
+import { registerAgentSpaceTools } from '../src/store/agent-space/tools.ts'
 
 const SIGNAL = new AbortController().signal
 

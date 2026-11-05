@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { SaasError } from '../src/skill-pack/index.ts'
-import { registerStoreTools } from '../src/store/tools.ts'
+import { SaasError } from '../src/store/skill-pack/index.ts'
+import { registerStoreTools } from '../src/store/store/tools.ts'
 
 const SIGNAL = new AbortController().signal
 

@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import {
   BUILTIN_BRAND_FILE, defaultBrandSnapshot, isDesktopProfile, resolveBrand,
-} from '../src/brand.ts'
+} from '../src/store/brand.ts'
 
 test('the Desktop profile is recognized from its profile root', () => {
   assert.equal(isDesktopProfile('file:///home/me/.dsh/profiles/desktop/'), true)

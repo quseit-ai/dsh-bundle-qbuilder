@@ -8,7 +8,7 @@ import {
   pickTarget,
   queryTerms,
   searchEntries,
-} from '../src/store/market.ts'
+} from '../src/store/store/market.ts'
 
 /** One library row with the fields the normalizer reads. */
 function row(overrides = {}) {
