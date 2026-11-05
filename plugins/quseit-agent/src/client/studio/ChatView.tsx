@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { CompileSteps, type CompileStep, type StepStatus } from './CompileSteps.tsx'
+import { CompileReport, type CompileReportInjected } from './CompileReport.tsx'
 import { FollowupCard } from './FollowupCard.tsx'
 import type { StudioKey } from './locales.ts'
 import type { FollowupRequest, StudioState } from './state.ts'
@@ -11,8 +11,8 @@ export interface ChatViewInjected {
   draft: string
   setDraft(value: string): void
   active: FollowupRequest | null
-  steps: Record<CompileStep, StepStatus> | null
-  compileError?: string
+  /** The compile run shown inline as a message; null before the first compile. */
+  report: CompileReportInjected | null
   sending: boolean
   strings: Record<StudioKey, string>
   onDraftFollowup(value: string): void
@@ -21,14 +21,14 @@ export interface ChatViewInjected {
   onSkip(): void
 }
 
-/** Bubble stream, optional compile trail, and the composer. */
+/** Bubble stream, the inline compile report, and the composer. */
 export function ChatView(props: ChatViewInjected) {
-  const { state, draft, setDraft, active, steps, compileError, sending, strings } = props
+  const { state, draft, setDraft, active, report, sending, strings } = props
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' })
-  }, [state.messages, active, steps])
+  }, [state.messages, active, report?.steps, report?.compiled, report?.error])
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
@@ -63,7 +63,7 @@ export function ChatView(props: ChatViewInjected) {
               )}
           </div>
         ))}
-        {steps === null ? null : <CompileSteps steps={steps} error={compileError} strings={strings} />}
+        {report === null ? null : <CompileReport {...report} />}
         <div ref={endRef} />
       </div>
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { ChatView } from './ChatView.tsx'
 import { CoveragePanel } from './CoveragePanel.tsx'
+import type { CompileReportInjected } from './CompileReport.tsx'
 import { useStudio } from './useStudio.ts'
 import type { StudioKey } from './locales.ts'
 import css from './SkillStudioPage.module.css'
@@ -14,16 +14,33 @@ export interface StudioInjected {
 type PageProps = PropsRuntime<'main'> & InjectFace<StudioInjected>
 
 /**
- * Studio main panel: chat column, followup seat, coverage rail, and the
- * compile result dialog.
+ * Studio main panel: chat column with the inline compile report, coverage
+ * rail, and the header's compile action. Compile progress and results are
+ * messages in the flow — the panel opens no dialog.
  */
 export function SkillStudioPage({ strings }: PageProps) {
   const studio = useStudio(strings)
-  // The trail appears as soon as compile starts and stays for the result dialog.
-  const showSteps = studio.compiling || studio.compiled !== undefined || studio.compileError !== undefined
-  // A rejected product is hand-editable; retrying submits it as `content`.
+  // A rejected product is hand-editable inline; retrying submits it as `content`.
   const [edited, setEdited] = useState('')
   useEffect(() => { setEdited(studio.rawProduct ?? '') }, [studio.rawProduct])
+
+  const report: CompileReportInjected | null = studio.compiling
+    || studio.compiled !== undefined
+    || studio.compileError !== undefined
+    ? {
+        steps: studio.steps,
+        error: studio.compileError,
+        conflict: studio.conflict,
+        rawProduct: studio.rawProduct,
+        compiled: studio.compiled,
+        edited,
+        strings,
+        onEdit: setEdited,
+        onRetry: () => { void studio.compile(false, edited) },
+        onOverwrite: () => { void studio.compile(true) },
+        onDismiss: studio.dismissCompiled,
+      }
+    : null
 
   return (
     <section className={css.page} aria-label={strings.title}>
@@ -47,8 +64,7 @@ export function SkillStudioPage({ strings }: PageProps) {
           draft={studio.draft}
           setDraft={studio.setDraft}
           active={studio.state.active}
-          steps={showSteps ? studio.steps : null}
-          compileError={studio.compileError}
+          report={report}
           sending={studio.state.sending}
           strings={strings}
           onDraftFollowup={studio.draftFollowup}
@@ -58,49 +74,6 @@ export function SkillStudioPage({ strings }: PageProps) {
         />
         <CoveragePanel coverage={studio.state.coverage} strings={strings} />
       </div>
-
-      <Modal
-        open={studio.compiled !== undefined || studio.compileError !== undefined}
-        onClose={() => { studio.dismissCompiled() }}
-        title={studio.compileError === undefined ? strings.compiled : strings.compileFailed}
-        description={studio.compileError ?? strings.compiledHint}
-        closeLabel={strings.close}
-        footer={(
-          <>
-            {studio.rawProduct !== undefined
-              ? (
-                <button className={css.secondary} type="button"
-                  onClick={() => { void studio.compile(false, edited) }}>{strings.retry}</button>
-              )
-              : null}
-            {studio.conflict
-              ? (
-                <button className={css.secondary} type="button"
-                  onClick={() => { void studio.compile(true) }}>{strings.overwrite}</button>
-              )
-              : null}
-            <button className={css.secondary} type="button" onClick={() => { studio.dismissCompiled() }}>
-              {strings.close}
-            </button>
-          </>
-        )}
-      >
-        {studio.compiled === undefined ? null : (
-          <div className={css.result}>
-            <code className={css.path}>{studio.compiled.path}</code>
-            <pre className={css.preview}>{studio.compiled.content}</pre>
-          </div>
-        )}
-        {studio.rawProduct === undefined ? null : (
-          <textarea
-            className={css.editor}
-            rows={14}
-            value={edited}
-            aria-label={strings.retryWithEdit}
-            onChange={event => setEdited(event.target.value)}
-          />
-        )}
-      </Modal>
     </section>
   )
 }
