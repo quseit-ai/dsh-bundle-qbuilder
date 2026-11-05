@@ -19,8 +19,9 @@
     # agentSpace as before.
     - id: quseit-skill-store
       name: 'dsh-quseit-agent/store'
-    # Skill studio (host): guided SKILL.md compiler; placeholder until the
-    # studio component lands (docs/superpowers/specs/2026-11-05-dsh-skill-studio-design.md).
+    # Skill studio (host): guided SKILL.md compiler behind
+    # /api/skill-studio/{chat,compile}, writing <skillsDir>/<slug>/SKILL.md.
+    # See docs/superpowers/specs/2026-11-05-dsh-skill-studio-design.md.
     - id: quseit-skill-studio
       name: 'dsh-quseit-agent/studio'
     # Browser bundle carrier: no host behavior, mounts nothing.

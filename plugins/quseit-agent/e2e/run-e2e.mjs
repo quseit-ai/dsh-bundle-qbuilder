@@ -209,6 +209,10 @@ async function main() {
     '      enabled: true',
     '- id: quseit-agent',
     '  name: dsh-quseit-agent',
+    // The studio suite covers the no-model path; keep it off the network and
+    // independent of whichever provider the host profile happens to pin.
+    '- id: agent-default-model',
+    '  disabled: true',
     '',
   ].join('\n'))
 
@@ -283,6 +287,21 @@ async function main() {
         json = undefined
       }
       return { status: response.status, headers: response.headers, text, json }
+    }
+
+    // Studio routes are admitted by Connection, so they ride the same jar as
+    // the store; `rawCall` keeps the SSE body as text instead of parsing JSON.
+    const rawCall = async (path, { method = 'GET', body } = {}) => {
+      const response = await fetch(base + path, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(jar.header() === '' ? {} : { cookie: jar.header() }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+      jar.absorb(response)
+      return { status: response.status, headers: response.headers, text: await response.text() }
     }
 
     section('application without a site login')
@@ -435,6 +454,65 @@ async function main() {
     })
     check('the platform signs in again after the session expired', relogin.status === 200)
     check('the store library is available again', (await call('/api/skills/library')).status === 200)
+
+    section('skill studio')
+    const studioNoModel = await rawCall('/api/skill-studio/chat', {
+      method: 'POST',
+      body: { messages: [{ role: 'user', content: '你好' }] },
+    })
+    check('chat answers an SSE error when no model can serve it',
+      studioNoModel.status === 200
+        && (studioNoModel.text.includes('model_not_configured') || studioNoModel.text.includes('provider_error')),
+      `${String(studioNoModel.status)} ${studioNoModel.text.slice(0, 200)}`)
+
+    const invalidStudio = await rawCall('/api/skill-studio/compile', {
+      method: 'POST',
+      body: { content: '# no frontmatter' },
+    })
+    check('compile rejects a product without frontmatter',
+      invalidStudio.status === 200
+        && invalidStudio.text.includes('"step":"validate","status":"error"')
+        && invalidStudio.text.includes('invalid_frontmatter'),
+      invalidStudio.text.slice(0, 300))
+
+    const studioContent = [
+      '---',
+      'name: e2e-studio-skill',
+      'description: A skill written by the skill studio e2e run.',
+      'whenToUse: When the e2e harness wants a studio skill',
+      '---',
+      '',
+      '# E2E Studio Skill',
+      '',
+      '## Verification',
+      '- [ ] written by the compile route',
+      '',
+    ].join('\n')
+    const compiled = await rawCall('/api/skill-studio/compile', {
+      method: 'POST',
+      body: { content: studioContent },
+    })
+    check('compile writes the skill bundle',
+      compiled.status === 200
+        && compiled.text.includes('event: result')
+        && compiled.text.includes('"slug":"e2e-studio-skill"')
+        && existsSync(join(home, 'skills', 'e2e-studio-skill', 'SKILL.md')),
+      compiled.text.slice(0, 300))
+
+    const conflict = await rawCall('/api/skill-studio/compile', {
+      method: 'POST',
+      body: { content: studioContent },
+    })
+    check('an existing slug is refused without overwrite',
+      conflict.text.includes('name_conflict'), conflict.text.slice(0, 300))
+
+    const overwritten = await rawCall('/api/skill-studio/compile', {
+      method: 'POST',
+      body: { content: studioContent.replace('E2E Studio Skill', 'E2E Studio Skill v2'), overwrite: true },
+    })
+    check('overwrite replaces the bundle',
+      overwritten.text.includes('event: result')
+        && readFileSync(join(home, 'skills', 'e2e-studio-skill', 'SKILL.md'), 'utf8').includes('v2'))
 
     section('sign-out and rate limit')
     const loginsBefore = mock.state.logins.filter(entry => entry.ok).length

@@ -30,7 +30,9 @@ export const Config: z<Config> = z.object({
 })
 
 export const name = 'quseit-skill-studio'
-export const inject = ['webServer', 'connection', 'llm', 'logger']
+// `logger` is a built-in context property, not a provided service: listing it
+// here would leave the fiber waiting for a service nothing ever registers.
+export const inject = ['webServer', 'connection', 'llm']
 
 const PREFIX = '/api/skill-studio'
 
