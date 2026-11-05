@@ -25,14 +25,18 @@ DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译
 | SKILL.md 生成者 | **宿主插件直接二次调 LLM 生成** | 交接聊天 agent 需验证客户端程序化发消息能力且依赖 agent 循环行为,不可控 |
 | 插件归属 | 新包 `plugins/skill-studio` | 并入 quseit-store 会让消费侧包膨胀;不依赖 quseit-store,frontmatter 校验自带 |
 | 入口位置 | **左侧边栏面板**(`sidebar.panellist` + `main` slot),不进设置 | 用户明确要求;已验证面板注册后默认固定显示在侧栏(panel-pins 初始为空=默认 pinned) |
+| 对话 UI 形态 | **自建聊天界面 + 仿原生追问卡**:消息气泡流 + composer,追问时输入框上方弹卡(问题+文本框+跳过),编译过程渲染为聊天内步骤行 | 用户要求聊天形态并看清执行过程。否决"真会话+原生 `ask_user_question` 卡":原生问题卡绑定宿主 pending-question 通道(工具调用+waterfall),复用需跑真 DSH 会话——预设/agent 集成面未验证、studio 会话混入普通会话列表、流程可控性降低;`conversation.chat.flow` 为 session 单占位 slot,原生聊天界面不可嵌入自有面板(仅内容行级 Factory 可复用) |
 | LLM 通道 | 进程内 `ctx.llm.prepareCall`(`dsh-llm`) | DSH 无独立 LLM 网关进程;`dsh-api-gateway` 是客户端↔宿主 RPC 传输层,与模型无关 |
 
 ## 参考实现(qagent-webui panels.js)
 
 `qagent-webui/static/panels.js` 约 5604–6478 行,要点:
 
-- **Cell-Notebook UI**:用户输入是可编辑 Cell(彩色左边框),AI 反馈是 Cell
-  下方可折叠块;追问以独立 Cell 呈现(输入/跳过/已答三态);右侧覆盖率面板。
+- **Cell-Notebook UI**(参考形态,本插件**不照搬 UI 只移植机制**):用户输入
+  是可编辑 Cell,AI 反馈是 Cell 下方可折叠块;追问以独立 Cell 呈现;右侧
+  覆盖率面板。本插件改为聊天气泡界面 + composer 上方追问卡(见已确认决策),
+  但**状态机与协议完全同构**:用户输入/追问回答 → assistant 回复 → 协议
+  解析 → 覆盖率更新 → 追问卡弹出。
 - **5 维度知识模型**:`problem / triggers / workflow / environment / quality`,
   各映射 SKILL.md 具体段落;覆盖率状态 `confirmed / partial / ai_inferred / unmentioned`。
 - **输出协议**(LLM 回复内嵌,HTML 注释包裹 JSON):
@@ -51,13 +55,13 @@ DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译
 ```
 ┌─ 浏览器(lib/client.js)──────────────┐   ┌─ 宿主(lib/index.js)───────────────┐
 │ main slot: Studio 主面板              │   │ POST /api/skill-studio/chat        │
-│  ├ Cell-Notebook 对话区               │──▶│  → ctx.llm.prepareCall 流式转发     │
-│  │  (用户Cell+AI反馈折叠块+追问Cell)   │SSE│                                    │
-│  ├ 覆盖率面板(5维度卡片+进度条)        │   │ POST /api/skill-studio/compile     │
-│  └ 编译按钮 ──────────────────────────│──▶│  → 组装生成提示词(非流式)           │
-│ sidebar.panellist: 侧栏启动器          │   │  → frontmatter校验/slug查重        │
-└──────────────────────────────────────┘   │  → 原子写盘 → announce 刷新目录      │
-                                           └────────────────────────────────────┘
+│  ├ 聊天区:气泡流+composer             │──▶│  → ctx.llm.prepareCall 流式转发     │
+│  │  追问卡(输入框上方弹出:            │SSE│                                    │
+│  │   问题+文本框+跳过,仿原生卡样式)   │   │ POST /api/skill-studio/compile     │
+│  │  编译步骤行(生成→校验→写入)        │◀▶│  → 组装生成提示词(阶段事件流)       │
+│  └ 覆盖率面板(5维度卡片+进度条)        │   │  → frontmatter校验/slug查重        │
+│ sidebar.panellist: 侧栏启动器          │   │  → 原子写盘 → announce 刷新目录      │
+└──────────────────────────────────────┘   └────────────────────────────────────┘
                                                      │
                                            $DSH_HOME/skills/<slug>/SKILL.md
                                            dsh-skill-filesystem 目录 watch 自动发现,
@@ -94,37 +98,52 @@ ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
 
 ### 组件结构
 
-- `SkillStudioPage.tsx`:主面板。头部(返回/编译按钮)+ 左侧 Cell 列表 +
+- `SkillStudioPage.tsx`:主面板。头部(标题/编译按钮)+ 左侧聊天区 +
   右侧覆盖率面板;编译结果用 `ui-primitives` 的 Modal 呈现(成功=路径+
   "立即可用"提示;失败=原始产物可复制)。
-- `Cell.tsx`:三类 Cell(`user` / `ai_followup` / `welcome`)× 状态
-  (`inputting / answered / skipped`)的渲染,边框色区分(照参考实现)。
+- `ChatView.tsx`:聊天区。消息气泡流(编译器=左侧 assistant 气泡,流式
+  渲染;用户=右侧气泡)+ 底部 composer(多行输入+发送);追问卡激活时
+  占据 composer 上方座位。
+- `FollowupCard.tsx`:追问卡,视觉对齐原生 `ask_user_question` 卡(卡片
+  主体+标题行"追问 · <维度>"+单行/多行文本框+发送/跳过)。仅完成态渲染
+  (流式中途不弹卡);已答/已跳过的追问以气泡回显(问题浅色+答案主体,
+  对齐原生"settled question"回显形态)。
+- `CompileSteps.tsx`:编译过程步骤行(生成 SKILL.md → 校验 frontmatter →
+  写入 `<slug>`,逐项 pending/done/error)——编译期间插入聊天流底部,
+  执行过程可见。
 - `CoveragePanel.tsx`:5 维度卡片 + 进度条 + 各状态图标。
 - `locales.ts` + `ctx.locale.register(NS, { en, zh })`,声明合并进
   `LocaleNamespaceMap`。
-- CSS Modules,不引全局样式。
+- CSS Modules,不引全局样式;气泡/卡片间距字号对齐 DSH 视觉(复用主题
+  CSS 变量)。
 
 ### 对话状态(内存)
 
 ```ts
-interface Cell {
+interface ChatMessage {
   id: string
-  type: 'user' | 'ai_followup' | 'welcome'
-  content: string          // 已答内容 / 追问问题
-  status: 'inputting' | 'answered' | 'skipped'
-  aiFeedback: string | null
-  followupCard?: { cardId: string; question: string; dimension: string }
-  draft?: string           // 面板重渲染前的未提交输入快照
+  role: 'assistant' | 'user'
+  content: string          // 协议剥离后的干净正文
   streaming: boolean
+}
+
+interface FollowupRequest {           // 激活中的追问卡(至多一张)
+  cardId: string
+  question: string
+  dimension: string
+  status: 'inputting' | 'answered' | 'skipped'  // 离开 inputting 即转为回显气泡并清卡
+  draft?: string                      // 面板重渲染前的未提交答案快照
 }
 ```
 
-- 消息组装(`_buildSkillCreateMessages` 移植):系统提示词以
+- 消息组装(移植 `_buildSkillCreateMessages`):系统提示词以
   `<instructions>` 包裹注入首条 user 消息,`<user_input>` 包裹用户输入;
-  cell 内容与 aiFeedback 交替成 messages 数组;去重末条重复。
-- 面板切换/重渲染前把 open input 快照进 `cell.draft`(参考实现同款)。
+  消息序列 = 用户输入/追问回答 → assistant 回复交替;已回显的追问其
+  问题与回答都进序列(问题作为 assistant 消息,回答作为 user 消息,
+  跳过则标注"构造者跳过了此问题");去重末条重复。
+- 面板切换/重渲染前把 composer 与追问卡的未提交文本快照进 draft。
 - 流式:fetch reader 手动解析 SSE(参考实现 6210–6290 行整体移植),
-  onToken 更新目标 Cell 的 feedback DOM,零 token 完成时报错。
+  onToken 更新目标气泡 DOM,零 token 完成时报错。
 
 ### 协议解析(移植)
 
@@ -153,10 +172,15 @@ interface Cell {
   - 常规路径只带 `transcript`(slug 可选,未指定时取生成产物 frontmatter);
   - `content` 存在时**跳过 LLM 生成**,直接走校验+落盘——供产物回显后
     用户手改重试(见错误处理)。
-- 流程:组装生成提示词(transcript + 映射规则)→ `prepareCall` 非流式收集
-  → 提取 SKILL.md(容错剥离 ```markdown 围栏)→ 校验 → 原子写盘 → 返回
-  `{ slug, path, content }`。
-- 校验失败(见错误处理)返回 4xx + 错误码 + 原始产物,便于用户手改重试。
+- 流程与**阶段事件**:响应同为 SSE,每完成一阶段发
+  `event: phase` `data: {"step":"generate|validate|write","status":"done|error",…}`
+  (客户端据此驱动 CompileSteps 步骤行;`generate` 阶段同时转发 token,
+  生成过程实时可见)→ 全部完成发 `data: [DONE]` 并带最终
+  `{ slug, path, content }`。流程 = 组装生成提示词(transcript + 映射规则)
+  → `prepareCall` 收集(转发 token)→ 提取 SKILL.md(容错剥离
+  ```markdown 围栏)→ 校验 → 原子写盘。
+- 校验失败(见错误处理)发 `event: phase` error 帧(含错误码与原始产物)
+  后结束连接,便于用户手改重试。
 - 落盘成功后 `ctx.emit('plugin-manager/changed', { reason: ... })`,让
   客户端技能目录缓存刷新(商店 install 同款 announce)。
 
@@ -223,11 +247,13 @@ interface Cell {
   - messages 组装(首条注入/去重)、transcript 组装(跳过追问的标注);
   - frontmatter 校验、slug 规则、大小上限;
   - compile 路由:mock `ctx.llm` + 临时 `$DSH_HOME`,覆盖成功/重名/
-    非法产物/写盘失败;
+    非法产物/写盘失败,以及阶段事件序列(generate→validate→write 各
+    done/error);
   - 提示词快照:协议关键行存在性。
 - **e2e**(复用 `run-e2e.mjs` 模式,真实 `dsh web`):
   - `sidebar.panellist`/`main` 注册存在(slot snapshot);
-  - `/api/skill-studio/chat` SSE 可达(mock provider 或跳过真实模型);
+  - `/api/skill-studio/chat` 与 `/compile` SSE 可达(mock provider 或
+    跳过真实模型);
   - compile 后 `$DSH_HOME/skills/<slug>/SKILL.md` 存在且出现在
     skills 目录枚举。
 
