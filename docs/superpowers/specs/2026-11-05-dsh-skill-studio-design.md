@@ -1,21 +1,24 @@
 # DSH Skill Studio 插件设计（认知编译器）
 
-日期:2026-11-05 · 状态:已与用户逐节确认(范围/生成方式/插件归属/侧栏入口)
+日期:2026-11-05 · 状态:已与用户逐节确认(范围/生成方式/插件归属/侧栏入口);
+归属已按《dsh-quseit-agent 单包多组件重组设计》修订为组件落地
 
 ## 背景与目标
 
-Quseit 站点的 DSH 定制目前只有技能**消费**侧(`dsh-quseit-store`:商店、安装、
-发布)。技能**创建**侧是空白:用户只能手写 `SKILL.md`。qagent-webui 的
-Skill Studio 已经验证了一条 AI 引导创建流程——"认知编译器":通过对话从
-构造者提取知识,按 5 个维度追踪覆盖率,最终编译成技能文件。
+Quseit 站点的 DSH 定制目前只有技能**消费**侧(`dsh-quseit-agent` 的
+`quseit-skill-store` 组件:商店、安装、发布)。技能**创建**侧是空白:用户
+只能手写 `SKILL.md`。qagent-webui 的 Skill Studio 已经验证了一条 AI 引导
+创建流程——"认知编译器":通过对话从构造者提取知识,按 5 个维度追踪覆盖率,
+最终编译成技能文件。
 
-目标:在本仓库新增一个 DSH 插件 `dsh-skill-studio`,把这条流程移植到
-DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译生成
-`SKILL.md` 直接落入用户技能目录并立即生效。
+目标:在 `dsh-quseit-agent` 包里落地 `quseit-skill-studio` 组件,把这条流程
+移植到 DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译生成
+`SKILL.md` 直接落入用户技能目录并立即生效。组件行独立启停,与商店共用
+一次安装的单个 tarball。
 
 **不在范围内**:本地目录/zip 导入、从文档学习(`/learn`)两张卡片
 (Studio 首页可后加);聊天 agent 交接模式;发布到 Quseit 商店的闭环
-(复用现有 store 流程即可,不属于本插件)。
+(复用现有 store 流程即可,不属于本组件)。
 
 ## 已确认的决策
 
@@ -23,7 +26,7 @@ DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译
 | --- | --- | --- |
 | 范围 | 只做认知编译器主线 | 完整三入口后续可加;导入/学习非当前痛点 |
 | SKILL.md 生成者 | **宿主插件直接二次调 LLM 生成** | 交接聊天 agent 需验证客户端程序化发消息能力且依赖 agent 循环行为,不可控 |
-| 插件归属 | 新包 `plugins/skill-studio` | 并入 quseit-store 会让消费侧包膨胀;不依赖 quseit-store,frontmatter 校验自带 |
+| 插件归属 | **`dsh-quseit-agent` 的 studio 组件**(行 `quseit-skill-studio`,宿主入口 `./studio`),不新开包 | 单包多组件重组已定形态;独立成包会让用户多装一个 tarball,并与商店重复依赖/构建链。校验仍由 studio 自带,不依赖 store 组件 |
 | 入口位置 | **左侧边栏面板**(`sidebar.panellist` + `main` slot),不进设置 | 用户明确要求;已验证面板注册后默认固定显示在侧栏(panel-pins 初始为空=默认 pinned) |
 | 对话 UI 形态 | **自建聊天界面 + 仿原生追问卡**:消息气泡流 + composer,追问时输入框上方弹卡(问题+文本框+跳过),编译过程渲染为聊天内步骤行 | 用户要求聊天形态并看清执行过程。否决"真会话+原生 `ask_user_question` 卡":原生问题卡绑定宿主 pending-question 通道(工具调用+waterfall),复用需跑真 DSH 会话——预设/agent 集成面未验证、studio 会话混入普通会话列表、流程可控性降低;`conversation.chat.flow` 为 session 单占位 slot,原生聊天界面不可嵌入自有面板(仅内容行级 Factory 可复用) |
 | LLM 通道 | 进程内 `ctx.llm.prepareCall`(`dsh-llm`) | DSH 无独立 LLM 网关进程;`dsh-api-gateway` 是客户端↔宿主 RPC 传输层,与模型无关 |
@@ -37,9 +40,9 @@ DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译
 
 `qagent-webui/static/panels.js` 约 5604–6478 行,要点:
 
-- **Cell-Notebook UI**(参考形态,本插件**不照搬 UI 只移植机制**):用户输入
+- **Cell-Notebook UI**(参考形态,本组件**不照搬 UI 只移植机制**):用户输入
   是可编辑 Cell,AI 反馈是 Cell 下方可折叠块;追问以独立 Cell 呈现;右侧
-  覆盖率面板。本插件改为聊天气泡界面 + composer 上方追问卡(见已确认决策),
+  覆盖率面板。本组件改为聊天气泡界面 + composer 上方追问卡(见已确认决策),
   但**状态机与协议完全同构**:用户输入/追问回答 → assistant 回复 → 协议
   解析 → 覆盖率更新 → 追问卡弹出。
 - **5 维度知识模型**:`problem / triggers / workflow / environment / quality`,
@@ -58,26 +61,42 @@ DSH Web/Desktop:左侧边栏常驻入口 → 整页对话式工作室 → 编译
 ## 总体架构
 
 ```
-┌─ 浏览器(lib/client.js)──────────────┐   ┌─ 宿主(lib/index.js)───────────────┐
-│ main slot: Studio 主面板              │   │ POST /api/skill-studio/chat        │
-│  ├ 聊天区:气泡流+composer             │──▶│  → ctx.llm.prepareCall 流式转发     │
-│  │  追问卡(输入框上方弹出:            │SSE│                                    │
-│  │   问题+文本框+跳过,仿原生卡样式)   │   │ POST /api/skill-studio/compile     │
-│  │  编译步骤行(生成→校验→写入)        │◀▶│  → 组装生成提示词(阶段事件流)       │
-│  └ 覆盖率面板(5维度卡片+进度条)        │   │  → frontmatter校验/slug查重        │
-│ sidebar.panellist: 侧栏启动器          │   │  → 原子写盘 → announce 刷新目录      │
-└──────────────────────────────────────┘   └────────────────────────────────────┘
-                                                     │
+┌─ 浏览器(lib/client.js,包内唯一 bundle)───────┐   ┌─ 宿主(lib/studio.js)──────────────┐
+│ studio 子插件(行 quseit-skill-studio 启用时) │   │ POST /api/skill-studio/chat        │
+│  ├ main slot: Studio 主面板                   │──▶│  → ctx.llm.prepareCall 流式转发     │
+│  │  聊天区:气泡流+composer                    │SSE│                                    │
+│  │  追问卡(输入框上方弹出,仿原生卡样式)      │   │ POST /api/skill-studio/compile     │
+│  │  编译步骤行(生成→校验→写入)               │◀▶│  → 组装生成提示词(阶段事件流)       │
+│  └ 覆盖率面板(5维度卡片+进度条)               │   │  → frontmatter校验/slug查重        │
+│ sidebar.panellist: 侧栏启动器                 │   │  → 原子写盘 → announce 刷新目录      │
+└───────────────────────────────────────────────┘   └────────────────────────────────────┘
+                                                         │
                                            $DSH_HOME/skills/<slug>/SKILL.md
                                            dsh-skill-filesystem 目录 watch 自动发现,
                                            无需重启,下一次 skills/list 即可见
 ```
 
-职责边界:**客户端**持有全部对话状态与协议解析(内存态,刷新即弃,与参考
-实现一致);**宿主**是无状态 LLM 代理 + 一次有状态的编译落盘;**生效**完全
-复用 DSH 原生 filesystem provider,本插件不注册 provider。
+职责边界:**客户端**是包内唯一的 browser bundle(承载行 `quseit-agent`
+贡献),studio UI 作为子插件按 `pluginInventory` 的行状态挂载/卸载,持有
+全部对话状态与协议解析(内存态,刷新即弃,与参考实现一致);**宿主**
+(`./studio` 行的 fiber)是无状态 LLM 代理 + 一次有状态的编译落盘;**生效**
+完全复用 DSH 原生 filesystem provider,本组件不注册 provider。
 
-## 客户端设计(`plugins/skill-studio/src/client/`)
+## 客户端设计(`plugins/quseit-agent/src/client/studio/`)
+
+### 挂载与启停
+
+- 不是独立 client bundle:`src/client/studio/index.ts` 作为一个子插件注册进
+  `src/client/index.ts` 的组件表——`{ store: storeClient, studio:
+  studioClient }`;
+- restructure 已落地的 enablement 胶水读 `pluginInventory.list()`,只有
+  `quseit-skill-studio` 行启用时才 `ctx.plugin(studioClient)`;行关掉 →
+  slot 注销、UI 消失,宿主路由也随组件 fiber 消失(404),与"组件行=一个
+  开关"的语义一致;
+- 子插件自带 `inject = ['slots', 'locale']`,内部注册两个 slot(见下);
+- 两套 locale 各司其职:行显示名来自包内 `studio/locale/{en,zh}.json`
+  (package-meta 读取),运行时 UI 文案来自 `ctx.locale.register` 的字典
+  命名空间 `dshx.skill-studio`。
 
 ### 面板注册
 
@@ -157,7 +176,11 @@ interface FollowupRequest {           // 激活中的追问卡(至多一张)
 `_fallbackSkillCreateCoverageUpdate` 五个函数逐个移植为 TS,行为不变
 (含"解析失败保留原文可见"),配移植性单测矩阵(见测试节)。
 
-## 宿主设计(`plugins/skill-studio/src/host/`)
+## 宿主设计(`plugins/quseit-agent/src/studio/`)
+
+入口 `src/studio.ts` 薄 re-export(`export * from './studio/index.ts'`,tsdown
+按 basename 产出 `lib/studio.js`),行 `quseit-skill-studio` 的 `name` 即
+`dsh-quseit-agent/studio`;组件 `Config` 直接成为插件管理页该行的设置表单。
 
 ### 路由(`ctx.webServer.register` exact + `ctx.connection.admit`,同商店模式)
 
@@ -189,18 +212,27 @@ interface FollowupRequest {           // 激活中的追问卡(至多一张)
 - 落盘成功后 `ctx.emit('plugin-manager/changed', { reason: ... })`,让
   客户端技能目录缓存刷新(商店 install 同款 announce)。
 
-### 模型路由
+### 模型路由(探针已解)
 
-- 首选从默认模型选择服务解析(实现首日探针确认 `dsh-agent-default-model`
-  暴露的读取面;`session-title-llm` 是 prepareCall 消费范例)。
+- 默认模型:`ctx.get('agentDefaultModel')?.currentSelection()` →
+  `{ provider, model, reasoningEffort? }`(可选服务,用 `ctx.get` 而不是
+  inject;服务缺失或未配置时返回 `model_not_configured`)。
+- 调用:`ctx.llm.prepareCall({ provider, model, maxTokens }, signal, configure?)`
+  → `{ config, stream(options) }`;`options` 必须 `{ ...call.config, messages,
+  system, signal }`(`dsh-session-title-llm/src/index.ts:252-266` 同款用法)。
+  `purpose` 是封闭联合(`'compaction' | 'session-title'`),studio 调用**省略**。
+- 消息用 `createUserMessage({ content: [{ type: 'text', text }], source:
+  { kind: 'dsh-skill-studio' } })` 构造(来源 kind 由本组件声明合并进
+  `MessageSourceMap`)。
 - 解析失败 → `model_not_configured`,UI 提示"先在设置里配置模型"。
 - 不做模型选择 UI,始终用默认模型(与参考实现"跟随会话模型"对齐的
   最简等价物;后续可加配置项)。
 
 ### 落盘(`$DSH_HOME/skills/<slug>/SKILL.md`)
 
-- 路径:`dshHomePath('skills')`(实现时对照 `dsh-skill-filesystem` 的
-  Config 默认值确认用户根的确切解析;本机 `~/.dsh/skills/` 已有技能共存)。
+- 路径:`dshHomePath('skills')`(已对照 `dsh-skill-filesystem` 的 Config:
+  用户根 `join(dshHome, 'skills')`,source `user-dsh`,`watch: true` 默认开;
+  本机 `~/.dsh/skills/` 已有技能共存)。
 - 目录格式:目录 bundle(`<slug>/SKILL.md`),顶层才被扫描——插件只写
   这一层,不嵌套。
 - 原子性:临时目录 + `rename`(商店 `installSkill` 同款);失败清理 `.tmp-*`。
@@ -217,7 +249,7 @@ interface FollowupRequest {           // 激活中的追问卡(至多一张)
   由客户端对话记录组装,内容用户全程可见。
 - 路由过 `connection.admit`,与商店同一准入面。
 
-## 提示词与协议(`src/shared/prompts.ts`)
+## 提示词与协议(宿主 `src/studio/prompts.ts` / 客户端 `src/client/studio/protocol.ts`)
 
 - **编译器系统提示词**:整体移植参考实现(人设、5 维度定义、对话规则、
   追问卡格式、COVERAGE_JSON 硬性要求、覆盖率注入段、追问配额段),两处适配:
@@ -243,57 +275,85 @@ interface FollowupRequest {           // 激活中的追问卡(至多一张)
 | slug 重名 | `name_conflict`;UI 确认后 `overwrite: true` 重发 |
 | 写盘失败(权限/磁盘) | 500 + 清理临时目录;handoff 无重试副作用(幂等写) |
 | 面板切换 | draft 快照恢复;刷新丢会话(内存态,与参考一致) |
+| 组件行 `quseit-skill-studio` 关闭 | 宿主路由不注册(404)、studio UI 不挂载;插件管理器重开后即时恢复,store 组件不受影响 |
 
 ## 测试
 
-- **单测**(`node --test`,无需 DSH,`.ts` 直跑):
-  - 协议解析容错矩阵:实体编码、`\_` 转义、错配闭合、裸 JSON、合法原文
-    不被改写、解析失败保留原文;
-  - messages 组装(首条注入/去重)、transcript 组装(跳过追问的标注);
-  - frontmatter 校验、slug 规则、大小上限;
-  - compile 路由:mock `ctx.llm` + 临时 `$DSH_HOME`,覆盖成功/重名/
-    非法产物/写盘失败,以及阶段事件序列(generate→validate→write 各
-    done/error);
-  - 提示词快照:协议关键行存在性。
-- **e2e**(复用 `run-e2e.mjs` 模式,真实 `dsh web`):
-  - `sidebar.panellist`/`main` 注册存在(slot snapshot);
+- **单测**(`node --test`,无需 DSH,`.ts` 直跑,文件放
+  `plugins/quseit-agent/test/`):
+  - `studio-protocol.test.mjs`:协议解析容错矩阵:实体编码、`\_` 转义、
+    错配闭合、裸 JSON、合法原文不被改写、解析失败保留原文;
+  - `studio-state.test.mjs`:messages 组装(首条注入/去重)、transcript
+    组装(跳过追问的标注)、追问配额;
+  - `studio-skill-file.test.mjs`:frontmatter 校验、slug 规则、大小上限;
+  - `studio-routes.test.mjs`:mock `ctx.llm` + 临时 `$DSH_HOME`,覆盖成功/
+    重名/非法产物/写盘失败,以及阶段事件序列(generate→validate→write
+    各 done/error);
+  - `studio-prompts.test.mjs`:提示词快照,协议关键行存在性;
+  - 既有 `entries.test.mjs` / `patch.test.mjs`:补断言 `./studio` 入口
+    产物与 studio 行结构不变。
+- **e2e**(扩展现有 `e2e/run-e2e.mjs`,真实 `dsh web`):
+  - `sidebar.panellist`/`main` 注册存在(slot snapshot 或 DOM 探针);
   - `/api/skill-studio/chat` 与 `/compile` SSE 可达(mock provider 或
     跳过真实模型);
   - compile 后 `$DSH_HOME/skills/<slug>/SKILL.md` 存在且出现在
-    skills 目录枚举。
+    skills 目录枚举;
+  - 关 `quseit-skill-studio` 行:两个路由 404、studio UI 消失、store 不受
+    影响(restructure 设计已列入 e2e 清单,本组件实现后补断言)。
 
 ## 工程脚手架
 
-- `plugins/skill-studio/` 从 `plugins/placeholder/` 整目录拷贝起步
-  (根 README 三步流程):包名 `dsh-skill-studio`,bundle 行 id
-  `dshx-skill-studio`,`cordis.patch.yml` insert 行同步改;
-- 依赖一律 `catalog:`,`@deepseek-ai/*` 声明为 peerDependencies;
-- `inject`:宿主侧 `['webServer', 'connection', 'llm', 'logger']`
-  (llm 的 ctx 注入名实现首日按 `dsh-session-title-llm` 核对),客户端侧
-  `['slots', 'locale']`;
-- 版本纪律照旧:catalog 与目标运行时完全同版。
+组件骨架已在重组中就位,本设计只填充实现:
+
+- 宿主:`src/studio/index.ts` 从占位换成真实组件,`Config` =
+  `{ skillsDir, maxBodyBytes, timeoutMs, maxSkillFileBytes }`
+  (`skillsDir` 默认取 `dshHomePath('skills')`);`inject = ['webServer',
+  'connection', 'llm', 'logger']`(`agentDefaultModel` 是可选服务,走
+  `ctx.get`);
+- 客户端:`src/client/studio/` 新增子插件(含 `index.ts` / 组件 / CSS
+  Modules / `locales.ts`),注册进 `src/client/index.ts` 的 `COMPONENTS`
+  表;`inject = ['slots', 'locale']`;
+- 依赖:把 `@deepseek-ai/dsh-llm`、`@deepseek-ai/dsh-agent-default-model`
+  加进根 catalog(与运行时 `0.2.2-alpha.3` 完全同版)并入 `quseit-agent`
+  的 `devDependencies`/`peerDependencies`;`@deepseek-ai/dsh-client-ui-layout`
+  (main slot 的提供者)进 catalog 与 `devDependencies`;
+- `dsh.client.inject` 补 `@deepseek-ai/dsh-client-ui-layout`(侧栏
+  `dsh-client-ui-sidebar` 已由商店品牌半边经同一 bundle 带入,仍显式列出);
+- `studio/locale/{en,zh}.json` 的 `meta.description` 去掉 "Placeholder
+  until the studio lands";
+- 版本纪律照旧:catalog 与目标运行时完全同版;随 `dsh-quseit-agent` 单个
+  tarball 发布。
 
 ## 风险与未决事项
 
-1. **`prepareCall` 精确签名**(中):实现首日写探针脚本(挂最小插件打印
-   `ctx.llm` 面),对照 `dsh-session-title-llm/src/index.ts` 252 行的调用例。
-2. **默认模型路由读取**(中):同上探针;确认 `dsh-agent-default-model`
-   暴露的解析 API。
-3. **`$DSH_HOME/skills` 根的确切解析**(低):对照 `dsh-skill-filesystem`
-   Config 默认值;若用户根可配置,则跟随 `dshHomePath('skills')` 常量并在
-   文档标注。
-4. **SSE over webServer**(低):exact 路由返回流式 body 的写法对照宿主
-   webserver 类型;DSH Web 前端本就走 SSE 流,通道现成。
+四个实现期探针已在计划研究阶段解掉,结论记录如下(计划直接采用):
+
+1. `prepareCall`:`ctx.llm.prepareCall({provider, model, maxTokens}, signal,
+   configure?)` → `{config, stream(options)}`,`options` 必须
+   `{...call.config, messages, system, signal}`——由运行时
+   `dsh-session-title-llm/src/index.ts:252-266` 的实际用法确认;
+   `purpose` 为封闭联合,studio 调用省略。
+2. 默认模型:`ctx.get('agentDefaultModel')?.currentSelection()` →
+   `{provider, model, reasoningEffort?}`(可选服务,`ctx.get` 读取)。
+3. 技能根:`dsh-skill-filesystem` 用户根 = `dshHomePath('skills')`
+   (source `user-dsh`,watch 默认开)。
+4. SSE over webServer:exact 路由拿到 Node `ServerResponse`,直接
+   `writeHead` + `res.write` 帧 + `res.end`,无需额外传输适配。
+
+残余风险:多轮对话的 token 预算(客户端截断策略)与编译产物大小上限,
+按 `maxBodyBytes` / `maxSkillFileBytes` 兜底即可。
 
 ## 参考
 
 - 参考实现:`qagent-webui/static/panels.js` 5604–6478(认知编译器)、
-  5230–5353(技能表单/删除,本插件不需要)
+  5230–5353(技能表单/删除,本组件不需要)
 - 面板注册范例:运行时 `dsh-client-ui-schedule/src/client/index.ts` 197–216
 - LLM 消费范例:运行时 `dsh-session-title-llm/src/index.ts`
 - 技能目录发现:运行时 `dsh-skill-filesystem`(README:目录 bundle 格式、
   frontmatter 字段、watch 语义)
 - 侧栏面板契约:运行时 `dsh-client-ui-sidebar/src/client/contract/slots.ts`
   (`sidebar.panellist` list slot、More 菜单、pin 行为)
-- 本仓库先例:`plugins/quseit-store/src/store/index.ts`(exact 路由 + admit、
-  原子写盘、announce)、根 README(新插件三步)
+- 本仓库先例:`plugins/quseit-agent/src/store/`(exact 路由 + admit、原子
+  写盘、announce)、`plugins/quseit-agent/src/client/index.ts`(行启停胶水)、
+  根 README(单包多组件布局)
+- 归属依据:`docs/superpowers/specs/2026-11-05-dsh-quseit-agent-restructure-design.md`
