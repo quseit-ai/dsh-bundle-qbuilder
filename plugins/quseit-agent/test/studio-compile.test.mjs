@@ -73,6 +73,32 @@ test('compile generates, validates, writes, and announces', async () => {
   }
 })
 
+test('generation uses the caller-supplied system prompt', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'studio-compile-'))
+  let system
+  const port = {
+    async prepare() {
+      return {
+        config: { provider: 'p', model: 'm' },
+        stream: (options) => {
+          system = options.system
+          return (async function* () { yield { type: 'text-delta', index: 0, text: VALID } })()
+        },
+      }
+    },
+  }
+  try {
+    const res = response()
+    await handleCompile(request({ transcript: '# chat' }), res, deps(root, {
+      port, systemPrompt: '基础契约\n\n## 技能撰写规范（yao-meta-skill）',
+    }))
+    assert.ok(system.startsWith('基础契约'))
+    assert.ok(system.includes('yao-meta-skill'))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('content bypasses generation', async () => {
   const root = await mkdtemp(join(tmpdir(), 'studio-compile-'))
   try {

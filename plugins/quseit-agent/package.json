@@ -1,11 +1,11 @@
 {
   "name": "dsh-quseit-agent",
   "description": "Site-local Quseit plugin: skill store and skill studio components in one bundle",
-  "version": "0.2.5",
+  "version": "0.2.7",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
-  "files": ["lib", "brand.yml", "locale", "store/locale", "studio/locale", "cordis.patch.yml"],
+  "files": ["lib", "brand.yml", "skills", "locale", "store/locale", "studio/locale", "cordis.patch.yml"],
   "exports": {
     ".": "./lib/index.js",
     "./store": "./lib/store.js",

@@ -6,6 +6,8 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 // Side-effect type import: declaration-merges `ctx.emit` for the catalog refresh.
 import type {} from '@deepseek-ai/dsh-plugin-manager/types'
 import z from '@deepseek-ai/schemastery'
+import { buildMetaSkillGuidance, loadVendoredMetaSkill } from '../shared/meta-skill.ts'
+import { buildGenerationSystemPrompt } from '../shared/prompts.ts'
 import { handleChat } from './chat.ts'
 import { handleCompile } from './compile.ts'
 import { failResponse } from './http.ts'
@@ -42,6 +44,12 @@ const PREFIX = '/api/skill-studio'
  */
 export function apply(ctx: Context, config: Config): void {
   const port = ctxLlmPort(ctx)
+  // The packaged skill is read once: the compile call cannot open reference
+  // files, so every guideline it should honour must already be in the prompt.
+  const metaSkill = loadVendoredMetaSkill()
+  const systemPrompt = buildGenerationSystemPrompt(
+    metaSkill === undefined ? undefined : buildMetaSkillGuidance(metaSkill),
+  )
 
   function route(
     path: '/chat' | '/compile',
@@ -85,6 +93,7 @@ export function apply(ctx: Context, config: Config): void {
     maxBodyBytes: config.maxBodyBytes,
     maxSkillFileBytes: config.maxSkillFileBytes,
     timeoutMs: config.timeoutMs,
+    systemPrompt,
     // The browser skill catalog refreshes on this event; its reason union is
     // closed ('plugin' | 'bundle' | 'install' | 'remove') and a compiled skill
     // is an install from the catalog's point of view.

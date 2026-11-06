@@ -105,6 +105,18 @@ export const GENERATION_SYSTEM_PROMPT = `你是技能文件编译器的生成阶
 - 只输出 SKILL.md 内容本身。`
 
 /**
+ * The generation system prompt with an optional authoring-guidance section
+ * appended. The hard requirements above stay authoritative when the guidance
+ * conflicts with them.
+ * @param guidance - vendored meta-skill guidance; omitted when unavailable.
+ * @returns the system prompt for the generation call.
+ */
+export function buildGenerationSystemPrompt(guidance?: string): string {
+  const section = guidance?.trim() ?? ''
+  return section === '' ? GENERATION_SYSTEM_PROMPT : `${GENERATION_SYSTEM_PROMPT}\n\n${section}`
+}
+
+/**
  * Build the compile request's user turn.
  * @param transcript - the client-built conversation markdown.
  * @returns the user message content.

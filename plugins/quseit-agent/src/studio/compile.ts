@@ -16,6 +16,8 @@ export interface CompileDeps {
   maxBodyBytes: number
   maxSkillFileBytes: number
   timeoutMs: number
+  /** Generation system prompt; the plain contract when the meta skill is absent. */
+  systemPrompt?: string
   announce(reason: 'compile'): void
   logger: { warn(message: string, error?: unknown): void }
 }
@@ -76,7 +78,7 @@ async function generate(
     // only ever hands back an id from its own registry.
     reasoningEffort: call.config.reasoningEffort as GenerateOptions['reasoningEffort'],
     messages,
-    system: GENERATION_SYSTEM_PROMPT,
+    system: deps.systemPrompt ?? GENERATION_SYSTEM_PROMPT,
     signal,
   }
   let text = ''

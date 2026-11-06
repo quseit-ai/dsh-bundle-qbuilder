@@ -9,7 +9,7 @@ Quseit 站点定制 DSH 插件的**单包多组件**形态：一个 tarball 安�
 | --- | --- | --- | --- |
 | `quseit-skill-store` | `dsh-quseit-agent/store` | 品牌注入、技能商店（SaaS 打包/购买/安装）、智空间入口 | 侧栏品牌位 + 设置分区 |
 | `quseit-skill-studio` | `dsh-quseit-agent/studio` | 技能工作室：对话式认知编译器、二次调默认模型生成 SKILL.md、原子写入 `$DSH_HOME/skills` | 侧栏工作室面板（聊天 + 追问卡 + 覆盖率） |
-| `quseit-agent`（承载行） | `dsh-quseit-agent` | 无——仅贡献唯一浏览器 bundle | 关闭 = 全部浏览器界面消失 |
+| `quseit-agent`（承载行） | `dsh-quseit-agent` | 注册内置的 `yao-meta-skill` 技能；仅贡献唯一浏览器 bundle | 关闭 = 全部浏览器界面消失 |
 
 浏览器半边按 `plugin-inventory` 行状态动态挂载（`src/client/enablement.ts`），
 `plugin-manager/changed` 事件驱动刷新；清单读取失败时保守全挂。
@@ -28,6 +28,10 @@ Quseit 站点定制 DSH 插件的**单包多组件**形态：一个 tarball 安�
 - 模型：始终跟随「默认模型」设置；未配置时界面提示先到设置中选择模型。
 - 请求：`POST /api/skill-studio/chat`（SSE 流式对话）、
   `POST /api/skill-studio/compile`（SSE 阶段事件 + 结果）。
+- 撰写规范：包内 `skills/yao-meta-skill/`（MIT，见 `NOTICE.md`）随 tarball
+  发布；承载行以最低优先级（rank 600）把它注册到 `ctx.skills` 供 agent 调用
+  ——商店已安装同名技能时以用户版本为准，未安装时内置副本兜底；编译提示词
+  则直接内联其中 6 篇方法论文档。外部改动只需替换该目录并重跑单测。
 
 ## 日常
 

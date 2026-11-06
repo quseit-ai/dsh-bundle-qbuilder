@@ -212,6 +212,18 @@ interface FollowupRequest {           // 激活中的追问卡(至多一张)
 - 落盘成功后 `ctx.emit('plugin-manager/changed', { reason: ... })`,让
   客户端技能目录缓存刷新(商店 install 同款 announce)。
 
+> 2026-11-06 修订:生成阶段内置 yao-meta-skill v1.1.0(MIT)的撰写规范。
+> 技能正文与 35 篇 references 随包发布在 `skills/yao-meta-skill/`
+> (`NOTICE.md` 记来源与版本);承载行 `ctx.skills.register` 注册该技能供
+> agent 调用,studio 行直接读取包内副本,把 6 篇方法论文档
+> (skill-engineering-method / authoring-discipline / skill-ir-method /
+> skill-archetypes / non-skill-decision-tree / output-quality-risk)内联进
+> 生成 system prompt。内联而非调用:编译是裸补全,没有工具面,读不到
+> references;内联段显式把多文件输出契约与脚本步骤重解释为正文内容,
+> 且硬性格式要求优先。注册走 rank 600(`BUNDLED_SKILL_RANK`)的 provider:
+> 低于商店 provider 300 的优先级,商店已安装同名技能时以用户版本为准,
+> 未安装时内置副本兜底;注册只是内存目录项,不触碰用户文件。
+
 ### 模型路由(探针已解)
 
 - 默认模型:`ctx.get('agentDefaultModel')?.currentSelection()` →
