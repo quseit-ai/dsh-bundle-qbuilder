@@ -1,7 +1,7 @@
 /** Skill store copy; `en` is the source of truth for the key set. */
 export const en = {
-  title: 'Skill store',
-  sectionLabel: 'Skill store',
+  title: 'QUSEIT Skill Center',
+  sectionLabel: 'Q Hub',
   intro: 'Browse the organization skill library, then install or uninstall a skill from its row.',
   search: 'Search skills',
   refresh: 'Refresh',
@@ -36,8 +36,8 @@ export const en = {
 export type SkillStoreKey = keyof typeof en
 
 export const zh: Record<SkillStoreKey, string> = {
-  title: 'QUSEIT智商店',
-  sectionLabel: 'Q智商店',
+  title: 'QUSEIT技能中心',
+  sectionLabel: 'Q智汇',
   intro: '浏览组织技能库，在列表中直接安装或卸载技能。',
   search: '搜索技能',
   refresh: '刷新',
