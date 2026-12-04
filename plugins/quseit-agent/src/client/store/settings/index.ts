@@ -2,7 +2,7 @@
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import { SkillStoreSection, type SkillStoreInjected } from './SkillStoreSection.tsx'
+import { SkillStoreSection, type NetworkView, type SkillStoreInjected } from './SkillStoreSection.tsx'
 import { en, zh, type SkillStoreKey } from './locales.ts'
 
 export const inject = ['slots', 'locale']
@@ -31,6 +31,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+/** Narrow the Host's network answer to the two origins the dialog shows. */
+function networkView(body: Record<string, unknown>): NetworkView {
+  return {
+    apiBaseUrl: typeof body.apiBaseUrl === 'string' ? body.apiBaseUrl : '',
+    defaultApiBaseUrl: typeof body.defaultApiBaseUrl === 'string' ? body.defaultApiBaseUrl : '',
+  }
+}
+
 /**
  * Register the skill store settings section. All data operations and copy
  * arrive through the injected face; the component owns form state only.
@@ -44,8 +52,6 @@ export function apply(ctx: ClientContext): void {
   ))
   const injected: SkillStoreInjected = {
     strings,
-    // The brand snapshot carries the sign-up page; an empty/absent URL hides the hint.
-    signUpUrl: window.__DSHX_BRAND__?.skillsStoreHomeUrl ?? '',
     account: async () => {
       const body = await request<{ linked?: unknown; email?: unknown }>('account')
       return {
@@ -73,6 +79,24 @@ export function apply(ctx: ClientContext): void {
       body: JSON.stringify({ id, version }),
     }),
     uninstall: async (slug) => request('uninstall', { method: 'POST', body: JSON.stringify({ slug }) }),
+    network: async () => networkView(await request<Record<string, unknown>>('network')),
+    setNetwork: async (apiBaseUrl) => networkView(await request<Record<string, unknown>>('network', {
+      method: 'POST',
+      body: JSON.stringify({ apiBaseUrl }),
+    })),
+    remembered: async () => {
+      const body = await request<Record<string, unknown>>('account/remembered')
+      return {
+        email: typeof body.email === 'string' ? body.email : '',
+        password: typeof body.password === 'string' ? body.password : '',
+      }
+    },
+    saveRemembered: async (remember, email, password) => {
+      await request('account/remembered', {
+        method: 'POST',
+        body: JSON.stringify({ remember, email, password }),
+      })
+    },
   }
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',

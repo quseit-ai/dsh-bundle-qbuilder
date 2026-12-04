@@ -18,7 +18,8 @@ export class SaasError extends Error {
 }
 
 export interface SaasClientOptions {
-  baseUrl: string
+  /** API origin, or a getter read per request so an override applies without a restart. */
+  baseUrl: string | (() => string)
   orgCode: string
   /** Read the bearer token at call time; rotation applies without a restart. */
   token: () => Promise<string | undefined>
@@ -75,8 +76,14 @@ export class SaasClient {
     this.options = options
   }
 
+  /** Current origin, read per call so a runtime override needs no restart. */
+  private origin(): string {
+    const baseUrl = typeof this.options.baseUrl === 'function' ? this.options.baseUrl() : this.options.baseUrl
+    return baseUrl.replace(/\/+$/u, '')
+  }
+
   private url(path: string): string {
-    return `${this.options.baseUrl.replace(/\/+$/u, '')}${path}`
+    return `${this.origin()}${path}`
   }
 
   private async headers(extra: Record<string, string> = {}): Promise<Record<string, string>> {

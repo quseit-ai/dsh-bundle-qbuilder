@@ -34,9 +34,20 @@ export const accountSchema = z.object({
 
 export type StoreAccount = z.infer<typeof accountSchema>
 
+/** Runtime platform-origin override written by the store's network dialog. */
+export const networkSchema = z.object({
+  apiBaseUrl: z.string(),
+})
+
+export type NetworkSetting = z.infer<typeof networkSchema>
+
 export const skillStoreGlobalSchema = z.object({
   settings: z.record(z.string(), z.unknown()),
   account: accountSchema.optional(),
+  /** Absent while the store calls the configured default origin. */
+  network: networkSchema.optional(),
+  /** Last email saved by "remember account and password"; absent when not remembered. */
+  rememberedEmail: z.string().optional(),
 })
 
 /** Global value shape; the account record is optional until the first sign-in. */

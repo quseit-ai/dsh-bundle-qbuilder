@@ -45,14 +45,28 @@ export interface SkillStoreStrings {
   password: string
   cancel: string
   close: string
+  rememberCredentials: string
+  networkTitle: string
+  networkIntro: string
+  currentServer: string
+  serverAddress: string
+  useDefault: string
+  save: string
+  saving: string
+  networkInvalid: string
+  networkUnavailable: string
   agentSpace: string
   agentSpaceHint: string
 }
 
+/** The platform origin the store talks to, as reported by the Host. */
+export interface NetworkView {
+  apiBaseUrl: string
+  defaultApiBaseUrl: string
+}
+
 export interface SkillStoreInjected {
   strings: SkillStoreStrings
-  /** Sign-up page URL from the brand snapshot; an empty string hides the hint. */
-  signUpUrl: string
   account(): Promise<AccountView>
   login(email: string, password: string): Promise<unknown>
   logout(): Promise<unknown>
@@ -62,6 +76,14 @@ export interface SkillStoreInjected {
   installed(): Promise<{ skills: InstallationView[] }>
   install(id: string, version: string): Promise<unknown>
   uninstall(slug: string): Promise<unknown>
+  /** Read the platform origin the store currently signs in against. */
+  network(): Promise<NetworkView>
+  /** Retarget the store; an empty address restores the configured default. */
+  setNetwork(apiBaseUrl: string): Promise<NetworkView>
+  /** Credentials saved by "remember account and password", if any. */
+  remembered(): Promise<{ email: string; password: string }>
+  /** Store the sign-in credentials, or clear them when `remember` is false. */
+  saveRemembered(remember: boolean, email: string, password: string): Promise<void>
 }
 
 type StoreProps = PropsRuntime<'settings.section'> & InjectFace<SkillStoreInjected>
@@ -90,6 +112,7 @@ type AuthState =
   | { phase: 'signed-in'; email: string }
 
 const LOGIN_FORM_ID = 'dshx-store-login'
+const NETWORK_FORM_ID = 'dshx-store-network'
 
 const rowButtonClass = `${css.secondaryButton} ${css.rowButton}`
 const primaryButtonClass = `${css.primaryButton} ${css.rowButton}`
@@ -167,9 +190,27 @@ function failure(error: unknown, fallback: string): Message {
   return { text: message, tone: 'error' }
 }
 
+/**
+ * A 404 on the network route means the running Host predates the route (the
+ * app was updated but not restarted), not that the address is wrong.
+ */
+function networkFailure(error: unknown, strings: SkillStoreStrings): string {
+  if (typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 404) {
+    return strings.networkUnavailable
+  }
+  return failure(error, strings.failed).text
+}
+
 /** A store route answers 401 only when the host holds no usable platform account. */
 function isUnauthorized(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 401
+}
+
+/** The registration entry is the platform's own origin with the register redirect. */
+function registerUrl(apiBaseUrl: string): string {
+  if (apiBaseUrl === '') return ''
+  const separator = apiBaseUrl.includes('?') ? '&' : '?'
+  return `${apiBaseUrl}${separator}redirect=register`
 }
 
 /**
@@ -182,14 +223,25 @@ function isUnauthorized(error: unknown): boolean {
  */
 export function SkillStoreSection(props: StoreProps) {
   const {
-    strings, signUpUrl, account, login, logout, agentSpaceEnabled, openAgentSpace,
-    library, installed, install, uninstall,
+    strings, account, login, logout, agentSpaceEnabled, openAgentSpace,
+    library, installed, install, uninstall, network, setNetwork, remembered, saveRemembered,
   } = props
   const [auth, setAuth] = useState<AuthState>({ phase: 'checking' })
   const [agentSpace, setAgentSpace] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
+  const [networkOpen, setNetworkOpen] = useState(false)
+  const [networkValue, setNetworkValue] = useState('')
+  /** The origin the Host reports it is actually calling right now. */
+  const [networkCurrent, setNetworkCurrent] = useState('')
+  const [networkDefault, setNetworkDefault] = useState('')
+  const [networkError, setNetworkError] = useState<string | undefined>(undefined)
+  const [networkLoading, setNetworkLoading] = useState(false)
+  const [networkSaving, setNetworkSaving] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(false)
+  /** Sign-up page for the effective platform origin; empty hides the hint. */
+  const [signUpHref, setSignUpHref] = useState('')
   const [loginError, setLoginError] = useState<string | undefined>(undefined)
   const [loggingIn, setLoggingIn] = useState(false)
   const [catalog, setCatalog] = useState<LibraryEntry[] | undefined>(undefined)
@@ -253,6 +305,31 @@ export function SkillStoreSection(props: StoreProps) {
     return () => { live = false }
   }, [auth, load, agentSpaceEnabled])
 
+  // Prefill from the Host before showing the form, so a remembered account
+  // never flashes empty first. A missing route only costs the convenience.
+  const openLogin = async (): Promise<void> => {
+    setLoginError(undefined)
+    // The registration link follows the origin the store actually signs in
+    // against, runtime override included.
+    const [saved, current] = await Promise.allSettled([remembered(), network()])
+    if (saved.status === 'fulfilled') {
+      setEmail(saved.value.email)
+      setPassword(saved.value.password)
+      setRemember(saved.value.password !== '')
+    } else {
+      setRemember(false)
+    }
+    setSignUpHref(current.status === 'fulfilled' ? registerUrl(current.value.apiBaseUrl) : '')
+    setLoginOpen(true)
+  }
+
+  const toggleRemember = (next: boolean): void => {
+    setRemember(next)
+    if (next) return
+    // Clear immediately: an unchecked box must not leave a password on disk.
+    void saveRemembered(false, '', '').catch(() => undefined)
+  }
+
   const submitLogin = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     const address = email.trim()
@@ -261,6 +338,12 @@ export function SkillStoreSection(props: StoreProps) {
     setLoginError(undefined)
     try {
       await login(address, password)
+      // Remembering is a convenience; a failed save must not fail the sign-in.
+      try {
+        await saveRemembered(remember, address, password)
+      } catch {
+        // The session is already established; the checkbox keeps its value.
+      }
       setAuth({ phase: 'signed-in', email: address })
       setLoginOpen(false)
       setPassword('')
@@ -268,6 +351,51 @@ export function SkillStoreSection(props: StoreProps) {
       setLoginError(failure(error, strings.loginFailed).text)
     } finally {
       setLoggingIn(false)
+    }
+  }
+
+  const openNetwork = async (): Promise<void> => {
+    setNetworkError(undefined)
+    setNetworkValue('')
+    setNetworkCurrent('')
+    setNetworkLoading(true)
+    setNetworkOpen(true)
+    try {
+      const view = await network()
+      setNetworkValue(view.apiBaseUrl)
+      setNetworkCurrent(view.apiBaseUrl)
+      setNetworkDefault(view.defaultApiBaseUrl)
+    } catch (error) {
+      setNetworkError(networkFailure(error, strings))
+    } finally {
+      setNetworkLoading(false)
+    }
+  }
+
+  const submitNetwork = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    const address = networkValue.trim()
+    // An empty field restores the configured default; anything else must be a
+    // URL, and the Host re-checks it before storing the override.
+    if (address !== '' && !/^https?:\/\//iu.test(address)) {
+      setNetworkError(strings.networkInvalid)
+      return
+    }
+    setNetworkSaving(true)
+    setNetworkError(undefined)
+    try {
+      const view = await setNetwork(address)
+      setNetworkValue(view.apiBaseUrl)
+      setNetworkCurrent(view.apiBaseUrl)
+      setNetworkDefault(view.defaultApiBaseUrl)
+      // The login dialog may still be open behind this one; its sign-up link
+      // must follow the origin that was just saved.
+      setSignUpHref(registerUrl(view.apiBaseUrl))
+      setNetworkOpen(false)
+    } catch (error) {
+      setNetworkError(networkFailure(error, strings))
+    } finally {
+      setNetworkSaving(false)
     }
   }
 
@@ -370,7 +498,7 @@ export function SkillStoreSection(props: StoreProps) {
             <p className={css.lockedTitle}>{strings.signInTitle}</p>
             <p className={css.lockedIntro}>{auth.notice ?? strings.signInIntro}</p>
             <button className={css.primaryButton} type="button"
-              onClick={() => { setLoginError(undefined); setLoginOpen(true) }}>{strings.signIn}</button>
+              onClick={() => { void openLogin() }}>{strings.signIn}</button>
           </div>
         )
         : null}
@@ -455,6 +583,7 @@ export function SkillStoreSection(props: StoreProps) {
         title={strings.signInTitle}
         description={strings.signInIntro}
         closeLabel={strings.close}
+        className={css.loginDialog}
         footer={(
           <>
             <button className={css.secondaryButton} type="button" disabled={loggingIn}
@@ -466,6 +595,15 @@ export function SkillStoreSection(props: StoreProps) {
         )}
       >
         <form id={LOGIN_FORM_ID} className={css.loginForm} onSubmit={(event) => { void submitLogin(event) }}>
+          <button className={css.dialogSettings} type="button"
+            title={strings.networkTitle} aria-label={strings.networkTitle}
+            onClick={() => { void openNetwork() }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
           <label className={css.field}>
             <span className={css.fieldLabel}>{strings.email}</span>
             <input className={css.input} type="email" name="email" autoComplete="username" required
@@ -478,15 +616,55 @@ export function SkillStoreSection(props: StoreProps) {
               value={password} disabled={loggingIn}
               onChange={event => setPassword(event.target.value)} />
           </label>
+          <label className={css.checkRow}>
+            <input type="checkbox" checked={remember} disabled={loggingIn}
+              onChange={event => toggleRemember(event.target.checked)} />
+            <span>{strings.rememberCredentials}</span>
+          </label>
           {loginError === undefined ? null : <p className={css.loginError} role="alert">{loginError}</p>}
-          {signUpUrl === '' ? null : (
+          {signUpHref === '' ? null : (
             <p className={css.signUpHint}>
               {strings.signUpPrompt}{' '}
-              <a className={css.signUpLink} href={signUpUrl} target="_blank" rel="noopener noreferrer">
+              <a className={css.signUpLink} href={signUpHref} target="_blank" rel="noopener noreferrer">
                 {strings.signUp}
               </a>
             </p>
           )}
+        </form>
+      </Modal>
+
+      <Modal
+        open={networkOpen}
+        onClose={() => { if (!networkSaving) setNetworkOpen(false) }}
+        title={strings.networkTitle}
+        description={strings.networkIntro}
+        closeLabel={strings.close}
+        footer={(
+          <>
+            <button className={css.secondaryButton} type="button" disabled={networkSaving || networkLoading}
+              onClick={() => { setNetworkValue(networkDefault); setNetworkError(undefined) }}>{strings.useDefault}</button>
+            <button className={css.secondaryButton} type="button" disabled={networkSaving}
+              onClick={() => setNetworkOpen(false)}>{strings.cancel}</button>
+            <button className={css.primaryButton} type="submit" form={NETWORK_FORM_ID}
+              disabled={networkSaving || networkLoading}>
+              {networkSaving ? strings.saving : strings.save}
+            </button>
+          </>
+        )}
+      >
+        <form id={NETWORK_FORM_ID} className={css.loginForm} onSubmit={(event) => { void submitNetwork(event) }}>
+          <p className={css.networkCurrent}>
+            <span>{strings.currentServer}</span>
+            <span className={css.networkCurrentValue}>{networkCurrent === '' ? '—' : networkCurrent}</span>
+          </p>
+          <label className={css.field}>
+            <span className={css.fieldLabel}>{strings.serverAddress}</span>
+            <input className={css.input} type="url" name="apiBaseUrl" inputMode="url" autoComplete="off"
+              spellCheck={false} placeholder={networkDefault}
+              data-modal-autofocus value={networkValue} disabled={networkLoading || networkSaving}
+              onChange={event => setNetworkValue(event.target.value)} />
+          </label>
+          {networkError === undefined ? null : <p className={css.loginError} role="alert">{networkError}</p>}
         </form>
       </Modal>
     </section>

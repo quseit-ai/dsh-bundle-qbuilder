@@ -31,6 +31,7 @@ import {
 import { registerStoreTools } from './tools.ts'
 import type { StoreInstallResult, StorePreview, StorePublishResult } from './tools.ts'
 import { registerStoreCommands } from './commands.ts'
+import { InvalidApiBaseUrlError, normalizeApiBaseUrl } from './network.ts'
 import { skillStoreDomainSpec, type Installation, type StoreAccount } from './spec.ts'
 
 // Re-exported for the package tests (the built `lib/` is their import surface).
@@ -58,6 +59,8 @@ export interface Config {
   orgCode: string
   /** Credential reference holding the store bearer token. */
   tokenRef: string
+  /** Credential reference holding the password saved by "remember account and password". */
+  rememberRef: string
   /** Installed store skills root. */
   storeDir: string
   /** Per-request network timeout. */
@@ -74,6 +77,7 @@ export const Config: z<Config> = z.object({
   apiBaseUrl: z.string().default('https://api.quseit.cn'),
   orgCode: z.string().default('QUSEIT66'),
   tokenRef: z.string().default('QUSEIT_SAAS_TOKEN'),
+  rememberRef: z.string().default('QUSEIT_SAAS_PASSWORD'),
   storeDir: z.string().default(dshHomePath('store-skills')),
   timeoutMs: z.natural().min(1).default(15_000),
   maxBodyBytes: z.natural().min(1).default(64 * 1024),
@@ -151,6 +155,14 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
 
   const global = domain.global
   const account = (): StoreAccount | undefined => global.get().account
+
+  /** Configured origin; the runtime override replaces it while set. */
+  const defaultApiBaseUrl = config.apiBaseUrl.replace(/\/+$/u, '')
+
+  /** The origin store calls use right now. */
+  function apiBaseUrl(): string {
+    return global.get().network?.apiBaseUrl ?? defaultApiBaseUrl
+  }
 
   /**
    * Platform sign-in is reachable by any browser that holds this Host's
@@ -273,8 +285,43 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     }
   }
 
+  /**
+   * The sign-in credentials the dialog prefills. Unlike the account tokens,
+   * this is an explicit opt-in ("remember account and password") and only the
+   * same-origin form reads it back.
+   */
+  async function rememberedCredentials(): Promise<{ email: string; password: string }> {
+    let password = ''
+    try {
+      password = (await ctx.credentials.resolve(credentialRef(config.rememberRef)))?.value ?? ''
+    } catch {
+      password = ''
+    }
+    return { email: global.get().rememberedEmail ?? '', password }
+  }
+
+  /** Store the credentials "remember account and password" keeps. */
+  async function rememberCredentials(email: string, password: string): Promise<void> {
+    await ctx.credentials.set(credentialRef(config.rememberRef), password)
+    await global.set({ ...global.get(), rememberedEmail: email })
+  }
+
+  /** Drop remembered credentials; an absent record is already cleared. */
+  async function forgetRemembered(): Promise<void> {
+    const rest = { ...global.get() }
+    delete rest.rememberedEmail
+    await global.set(rest)
+    try {
+      await ctx.credentials.unset(credentialRef(config.rememberRef))
+    } catch {
+      // An environment-provided credential cannot be removed; the cleared
+      // email already stops the dialog from prefilling it.
+    }
+  }
+
   const client = new SaasClient({
-    baseUrl: config.apiBaseUrl,
+    // Read per request: the network dialog may retarget the store live.
+    baseUrl: apiBaseUrl,
     orgCode: config.orgCode,
     timeoutMs: config.timeoutMs,
     token,
@@ -386,7 +433,18 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     sendJson(res, 500, { error: 'internal', message: 'The skill store failed.' })
   }
 
-  function route(method: 'GET' | 'POST', path: string, run: (req: IncomingMessage, res: ServerResponse) => Promise<void>): void {
+  /**
+   * Register one exact route. A path carried by both methods must be
+   * registered once with `['GET', 'POST']`: the server refuses two routes
+   * sharing a (kind, path), so a GET-only and a POST-only pair would throw at
+   * startup.
+   */
+  function route(
+    method: 'GET' | 'POST' | readonly ('GET' | 'POST')[],
+    path: string,
+    run: (req: IncomingMessage, res: ServerResponse) => Promise<void>,
+  ): void {
+    const methods = typeof method === 'string' ? [method] : [...method]
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${PREFIX}/${path}`,
@@ -399,8 +457,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
           return
         }
-        if (req.method !== method) {
-          res.writeHead(405, { allow: `${method}, HEAD`, 'cache-control': 'no-store' })
+        if (!methods.includes(req.method as 'GET' | 'POST')) {
+          res.writeHead(405, { allow: `${methods.join(', ')}, HEAD`, 'cache-control': 'no-store' })
           res.end()
           return
         }
@@ -410,7 +468,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
           failure(res, error)
         }
       },
-    }), `dshx-skill-store: ${method} ${PREFIX}/${path}`)
+    }), `dshx-skill-store: ${methods.join('/')} ${PREFIX}/${path}`)
   }
 
   /**
@@ -563,7 +621,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
 
   // The platform sign-in qagent-webui performs (`POST /api/v1/auth/login` with
   // email + password, `qagent_console_rt` refresh cookie). The password is
-  // forwarded once and never stored; only the tokens are kept, host-side.
+  // forwarded once and not kept here; `account/remembered` stores it only when
+  // the visitor opts in, and the tokens are kept host-side either way.
   route('POST', 'account/login', async (req, res) => {
     const key = loginAttemptKey(req)
     await assertLoginAllowed(key)
@@ -583,6 +642,54 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   route('POST', 'account/logout', async (_req, res) => {
     await accounts.logout()
     sendJson(res, 200, { ok: true })
+  })
+
+  // "Remember account and password": GET prefills the dialog, POST stores or
+  // (with `remember: false`) clears the opt-in credentials.
+  route(['GET', 'POST'], 'account/remembered', async (req, res) => {
+    if (req.method === 'POST') {
+      const body = await readJson(req, config.maxBodyBytes)
+      if (body.remember === true) {
+        await rememberCredentials(requireField(body, 'email'), requireField(body, 'password'))
+      } else {
+        await forgetRemembered()
+      }
+    }
+    sendJson(res, 200, await rememberedCredentials())
+  })
+
+  // The store's network dialog reads and writes the platform origin here. The
+  // override is applied to every later call through the client's live getter.
+  route(['GET', 'POST'], 'network', async (req, res) => {
+    if (req.method === 'POST') {
+      const body = await readJson(req, config.maxBodyBytes)
+      const raw = body.apiBaseUrl
+      if (typeof raw !== 'string') throw new StoreError(400, 'bad_request', '"apiBaseUrl" must be a string.')
+      let normalized: string
+      try {
+        normalized = normalizeApiBaseUrl(raw)
+      } catch (error) {
+        if (error instanceof InvalidApiBaseUrlError) throw new StoreError(400, 'bad_request', error.message)
+        throw error
+      }
+      const next = normalized === '' ? defaultApiBaseUrl : normalized
+      // Tokens and saved passwords belong to the origin that issued them;
+      // retargeting must not hand them to another platform. An unchanged
+      // address keeps the session and the remembered credentials.
+      if (next !== apiBaseUrl()) {
+        await forgetAccount()
+        await forgetRemembered()
+      }
+      const rest = { ...global.get() }
+      if (next === defaultApiBaseUrl) delete rest.network
+      else rest.network = { apiBaseUrl: next }
+      await global.set(rest)
+    }
+    sendJson(res, 200, {
+      apiBaseUrl: apiBaseUrl(),
+      defaultApiBaseUrl,
+      overridden: global.get().network !== undefined,
+    })
   })
 
   route('POST', 'preview', async (req, res) => {

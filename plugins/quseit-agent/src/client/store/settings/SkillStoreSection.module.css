@@ -299,6 +299,57 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
+.loginDialog {
+  /* The network gear anchors to the dialog card, beside the shared close. */
+  position: relative;
+}
+
+/* Sits left of the modal's close button (28px wide at right: 14px). */
+.dialogSettings {
+  position: absolute;
+  top: 22px;
+  right: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .dialogSettings:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.dialogSettings:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+}
+
+/* Network dialog: the effective origin the Host is calling, above the input. */
+.networkCurrent {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.networkCurrentValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-primary);
+}
+
 /* Sign-in dialog: the same field treatment the retired account page used. */
 .loginForm {
   display: flex;
@@ -342,6 +393,29 @@
 
 .input:disabled {
   opacity: 0.6;
+  cursor: default;
+}
+
+/* "Remember account and password" sits under the fields, before any error. */
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.checkRow input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--dsw-alias-state-business-primary);
+  cursor: pointer;
+}
+
+.checkRow input[type='checkbox']:disabled {
   cursor: default;
 }
 

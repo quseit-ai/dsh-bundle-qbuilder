@@ -112,6 +112,15 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   })
 
   /**
+   * The store's client when that row is mounted: it follows the network
+   * dialog's origin override and renews an expired token. The row's own
+   * client is the fallback for a deployment that mounts AgentSpace alone.
+   */
+  function platformClient(): SaasClient {
+    return (ctx.get(SAAS_ACCOUNT_SERVICE) as SaasAccountService | undefined)?.client() ?? client
+  }
+
+  /**
    * Whether this deployment offers AgentSpace at all.
    *
    * The `brand.yml` deployment switch (`auth.aas_platform`) is published by
@@ -135,9 +144,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
    */
   async function accountHasAgentSpace(): Promise<boolean> {
     if (!deploymentEnabled()) return false
-    const platform = ctx.get(SAAS_ACCOUNT_SERVICE) as SaasAccountService | undefined
     try {
-      return orgHasAgentSpace(await (platform?.client() ?? client).request<unknown>('GET', '/api/v1/auth/me'))
+      return orgHasAgentSpace(await platformClient().request<unknown>('GET', '/api/v1/auth/me'))
     } catch {
       return false
     }
@@ -192,7 +200,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     if (!deploymentEnabled()) throw new AasError(409, 'aas_not_enabled', 'AgentSpace is not enabled for this organization.')
     let ticket: { url?: unknown }
     try {
-      ticket = await client.request<{ url?: unknown }>('POST', '/api/v1/aas/sso-ticket', {}, true)
+      ticket = await platformClient().request<{ url?: unknown }>('POST', '/api/v1/aas/sso-ticket', {}, true)
     } catch (error) {
       if (error instanceof SaasError && error.code === 'aas_not_enabled') {
         throw new AasError(409, 'aas_not_enabled', error.message)
@@ -213,7 +221,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     const previewHash = requireField(body, 'previewHash')
     let pushed
     try {
-      pushed = await pushLocalSkill({ client, receipts }, dir, previewHash)
+      pushed = await pushLocalSkill({ client: platformClient(), receipts }, dir, previewHash)
     } catch (error) {
       if (error instanceof ContentChangedError) throw new AasError(409, 'content_changed', error.message)
       throw error
@@ -236,7 +244,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     const toolDeps = {
       previewLocal: previewLocalSkill,
       pushLocal: (dir: string, previewHash: string, overrides?: PackOverrides, signal?: AbortSignal) =>
-        pushLocalSkill({ client, receipts }, dir, previewHash, overrides, signal),
+        pushLocalSkill({ client: platformClient(), receipts }, dir, previewHash, overrides, signal),
     }
     ctx.effect(() => registerAgentSpaceTools(ctx, toolDeps), 'dshx-agent-space: chat tools')
     ctx.inject(['commands'], commandCtx => commandCtx.effect(
