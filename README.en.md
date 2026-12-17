@@ -9,7 +9,11 @@ A pnpm-workspace monorepo for Quseit's site-customized [DeepSeek Harness (DSH)](
 
 > **Scope:** this is Quseit's official site plugin. By default it connects to the Quseit SaaS platform (`https://api.quseit.cn`). The SaaS backend, account service, and operations platform are not part of this repository. Other deployments should replace the platform origin, organization code, and brand configuration as described in the [configuration reference](docs/configuration.md) (Chinese).
 
-> Most detailed guides under [`docs/`](docs/README.md) are currently written in Chinese. An English root overview and package README are available; translation contributions are welcome.
+> English translations of the configuration, data/security, development, release, and documentation index are available under [`docs/en/`](docs/en/README.md). Architecture and migration guides are currently Chinese only; translation contributions are welcome.
+
+## Preview
+
+![Skill studio: conversational authoring of SKILL.md with live five-dimension coverage on the right](docs/assets/screenshots/skill-studio.png)
 
 ## Plugins
 
@@ -41,6 +45,16 @@ Version tags `v<version>` trigger the [release workflow](.github/workflows/relea
 
 Bump the package version before shipping new contents; the plugin manager caches tarballs by version. See the [release guide](docs/release.md) (Chinese) for the full checklist.
 
+## Compatibility
+
+| Item | Status |
+| --- | --- |
+| Declared range (`engines.dsh` / peers) | `>=0.2.1-rc.1 <0.3.0`; includes 0.2.x prereleases, excludes `0.3.0-rc.1+` |
+| Current development catalog | `0.2.2-alpha.3` generation; `zod` pinned at `4.4.3` |
+| Automated verification | Every push/PR: `check`, `test`, `bundle`, `verify` on Ubuntu + Node 24 |
+| Live-host e2e / UI | Requires a local DSH profile and harness copy; not in CI, checked manually before release. The preview screenshot was captured from a real DSH Desktop window |
+| Upstream 0.3.0-rc.1 | Not adapted or verified yet; runtime upgrades are separate migrations (see [English development guide](docs/en/development.md#upstream-version-policy)) |
+
 ## Repository design
 
 - **One package, multiple components:** the `dsh-quseit-agent` patch inserts three rows. `quseit-skill-store` (`/store`) and `quseit-skill-studio` (`/studio`) are component rows that contribute host-side functionality only; the exact-package carrier row `quseit-agent` contributes the single browser bundle and registers the bundled `yao-meta-skill`. Browser surfaces mount and unmount from the `plugin-inventory` row state.
@@ -51,13 +65,14 @@ Bump the package version before shipping new contents; the plugin manager caches
 
 | Document | Contents |
 | --- | --- |
-| [Documentation index](docs/README.md) | All current guides and the historical archive (Chinese) |
-| [Architecture](docs/architecture.md) | Repository layout, host/browser halves, build outputs |
-| [Configuration](docs/configuration.md) | Every row config key and default, `brand.yml`, runtime network override |
-| [Data and security](docs/data-and-security.md) | Local files, storage domains, credential references, outbound network, cleanup |
-| [Development](docs/development.md) | Commands, adding plugins, upstream version policy, e2e, vendored preset |
-| [Release](docs/release.md) | Versioning, checks, tagging, packaging, desktop delivery, rollback |
-| [Migrations](docs/migrations.md) | One-time migration from the old `dsh-bundle-qbuilder` / `dsh-quseit-store` packages |
+| [English documentation index](docs/en/README.md) | English guides and links to Chinese-only references |
+| [Configuration](docs/en/configuration.md) (EN) · [配置参考](docs/configuration.md) (中文) | Every row config key and default, `brand.yml`, runtime network override |
+| [Data and security](docs/en/data-and-security.md) (EN) · [数据与安全](docs/data-and-security.md) (中文) | Local files, storage domains, credential references, outbound network, cleanup |
+| [Development](docs/en/development.md) (EN) · [开发指南](docs/development.md) (中文) | Commands, adding plugins, upstream version policy, e2e, vendored preset |
+| [Release](docs/en/release.md) (EN) · [发布指南](docs/release.md) (中文) | Versioning, checks, tagging, packaging, desktop delivery, rollback |
+| [Architecture](docs/architecture.md) (中文) | Repository layout, host/browser halves, build outputs |
+| [Documentation index (Chinese)](docs/README.md) | All current guides and the historical archive |
+| [Migrations](docs/migrations.md) (中文) | One-time migration from the old `dsh-bundle-qbuilder` / `dsh-quseit-store` packages |
 | [Plugin changelog](plugins/quseit-agent/CHANGELOG.md) | Release history of `dsh-quseit-agent` (Chinese) |
 | [Historical archive](docs/archive/README.md) | Completed design records and plans, for reference only |
 | [Contributing](CONTRIBUTING.md) | Development workflow, pull requests, and contribution terms |

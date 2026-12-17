@@ -56,6 +56,8 @@ Quseit 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 ## 技能工作室（quseit-skill-studio）
 
+![技能工作室界面：左侧对话，右侧五个维度的覆盖率](../../docs/assets/screenshots/skill-studio.png)
+
 行 `quseit-skill-studio` 提供对话式技能创建：认知编译器在 5 个维度上追问并跟踪覆盖率，点击「编译技能」后由宿主二次调用默认模型生成 `SKILL.md`，原子写入 `$DSH_HOME/skills/<slug>/`，`dsh-skill-filesystem` 的目录 watch 立即发现，无需重启。
 
 - 关闭该行：宿主路由与工作室界面一起消失，商店组件不受影响。

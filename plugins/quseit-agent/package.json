@@ -1,7 +1,7 @@
 {
   "name": "dsh-quseit-agent",
   "description": "Site-local Quseit DSH plugin: brand, skill store, AgentSpace and skill studio in one bundle",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "private": true,
   "type": "module",
   "main": "lib/index.js",

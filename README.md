@@ -11,6 +11,10 @@ Quseit 站点定制的 [DeepSeek Harness（DSH）](https://github.com/deepseek-a
 
 > 仓库目录名沿用历史 `dsh-bundle-qbuilder`；根包名是 `dsh-site-plugins`。旧包名的迁移步骤见 [docs/migrations.md](docs/migrations.md)。
 
+## 界面预览
+
+![技能工作室：对话式编译 SKILL.md，右侧实时显示五个维度的覆盖率](docs/assets/screenshots/skill-studio.png)
+
 ## 插件
 
 | 目录 | 包 | 说明 |
@@ -32,6 +36,16 @@ pnpm run pack:all     # 各插件 pnpm pack，tarball 落在各自插件目录
 
 单测与类型检查不需要 DSH。e2e 需要本机已安装的 `dsh` profile 与 deepseek-harness 检出，且被测的是 harness 检出里的副本，改了本仓库后要先同步；步骤见[开发指南](docs/development.md#本地验证与-e2e)。
 
+## 兼容性
+
+| 项目 | 状态 |
+| --- | --- |
+| 声明范围（`engines.dsh` / peers） | `>=0.2.1-rc.1 <0.3.0`；包含 0.2.x 预发布版，不包含 `0.3.0-rc.1+` |
+| 当前开发基线（catalog） | `0.2.2-alpha.3` 系列；`zod` 固定 `4.4.3` |
+| 自动化验证 | 每次 push / PR：Ubuntu + Node 24 上运行 `check`、`test`、`bundle`、`verify` |
+| 真实宿主 e2e / 界面 | 需本机 DSH profile 与 harness 副本，目前不跑在 CI，发布前人工核对；界面预览截图来自真实 DSH Desktop |
+| 上游 0.3.0-rc.1 | 尚未适配与实测；运行时升级按 [开发指南](docs/development.md#上游版本纪律) 单独立项 |
+
 ## 结构要点
 
 - **单包多组件**：`dsh-quseit-agent` 一条 patch 三行——`quseit-skill-store`（`/store`）与 `quseit-skill-studio`（`/studio`）两个组件行只贡献宿主半边；`quseit-agent` 承载行使用精确包名，唯一贡献浏览器 bundle，并注册内置 `yao-meta-skill`。浏览器界面按 `plugin-inventory` 行状态动态挂载。
@@ -42,7 +56,7 @@ pnpm run pack:all     # 各插件 pnpm pack，tarball 落在各自插件目录
 
 | 文档 | 内容 |
 | --- | --- |
-| [文档索引](docs/README.md) | 全部现行文档与历史归档入口 |
+| [文档索引](docs/README.md) · [English index](docs/en/README.md) | 全部现行文档与历史归档入口；配置、数据与安全、开发、发布的英文版 |
 | [架构](docs/architecture.md) | 仓库布局、单包多组件、宿主/浏览器半边、构建产物 |
 | [配置参考](docs/configuration.md) | 三行插件的全部配置键、默认值、`brand.yml`、网络覆盖 |
 | [数据与安全](docs/data-and-security.md) | 本地落盘、存储域与凭据引用、出站网络、清理建议 |

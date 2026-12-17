@@ -41,9 +41,9 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # Hold tsdown until a deliberate build-toolchain upgrade: 0.x minor bumps
+      # are classified as minor by Dependabot but can change bundle output.
       - dependency-name: tsdown
-        update-types:
-          - version-update:semver-major
       - dependency-name: js-yaml
         update-types:
           - version-update:semver-major

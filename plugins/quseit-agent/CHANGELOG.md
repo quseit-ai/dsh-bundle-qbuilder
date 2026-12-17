@@ -2,20 +2,21 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [0.2.13] - 2026-12-17
 
 ### Added
 
 - 包清单补齐正式包元数据：`engines.dsh`、`engines.node`、`repository` / `homepage` / `bugs`、`author`、`keywords`。
 - `icon` 与 `./icon`、`./store/icon`、`./studio/icon` 导出，三行在插件管理器里都有站点图标。
 - 包内 `LICENSE`、`CHANGELOG.md`，并在发布文件列表中显式包含。
-- 第三方许可合规：新增包级 `THIRD_PARTY_NOTICES.md` 与 `licenses/`（`fflate`、`js-yaml`、`zod` 许可全文）；内置 `yao-meta-skill` 随附上游 MIT `LICENSE` 并更新 `NOTICE.md`。这些文件随 tarball 分发。
-- 新增英文插件 [README.en.md](README.en.md)。
+- 第三方许可合规：新增包级 `THIRD_PARTY_NOTICES.md` 与 `licenses/`（`fflate`、`js-yaml`、`zod` 随包许可副本）；内置 `yao-meta-skill` 随附上游 MIT `LICENSE` 并更新 `NOTICE.md`。这些文件随 tarball 分发。
+- 新增英文插件 [README.en.md](README.en.md) 与仓库英文入口。
 - 仓库级文档分层（配置、数据与安全、开发、发布），历史设计稿迁入 `docs/archive/`；新增包清单校验、vendored 预设校验与 CI、Tag 触发的 Release 工作流及贡献/行为准则/安全/Issue 模板等社区健康文件。
 
 ### Changed
 
 - 包描述改为覆盖品牌、技能商店、智空间与技能工作室；运行时行为与导出入口不变。
+- 同步 catalog 的补丁/小版本更新：`fflate` 0.8.4、`js-yaml` 4.3.3（运行时依赖），`@types/node` 22.20.8、`tsdown` 0.23.10（开发工具）；第三方声明同步到实际解析版本。
 
 ## [0.2.12] - 2026-12-04
 

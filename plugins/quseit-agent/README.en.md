@@ -58,6 +58,8 @@ The gear in the store sign-in dialog shows the effective platform origin and can
 
 ## Skill studio (`quseit-skill-studio`)
 
+![Skill studio UI: conversation on the left, five-dimension coverage on the right](../../docs/assets/screenshots/skill-studio.png)
+
 Row `quseit-skill-studio` provides conversational skill authoring. The cognitive compiler probes five dimensions and tracks coverage; choosing **Compile skill** makes a second host-side call to the configured default model to generate `SKILL.md`, written atomically under `$DSH_HOME/skills/<slug>/`, where the `dsh-skill-filesystem` directory watcher picks it up without a restart.
 
 - Disabling the row removes both the host routes and the studio UI; the store component is unaffected.

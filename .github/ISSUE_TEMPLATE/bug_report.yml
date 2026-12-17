@@ -12,7 +12,7 @@ body:
     attributes:
       label: dsh-quseit-agent version
       description: From package.json or the tarball filename.
-      placeholder: "0.2.12"
+      placeholder: "0.2.13"
     validations:
       required: true
   - type: input
