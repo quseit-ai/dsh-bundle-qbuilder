@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      dsh-runtime:
+        patterns:
+          - '@deepseek-ai/*'
+      dev-dependencies:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - '@deepseek-ai/*'
+    # DSH runtime packages are pinned in the catalog. A grouped runtime PR is a
+    # starting point only: upgrade all of them together and complete the
+    # target-runtime verification in docs/development.md before merging.

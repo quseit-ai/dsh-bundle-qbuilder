@@ -1,45 +1,92 @@
 # dsh-quseit-agent
 
-Quseit 站点定制 DSH 插件的**单包多组件**形态：一个 tarball 安装，DSH 插件
-管理界面按组件行启停。
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+[English](README.en.md) | 中文
+
+Quseit 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：一个 tarball 安装，在 DSH 插件管理界面按组件行启停。包默认 `private: true`，以仓库构建的 tarball / GitHub Release 附件分发，不发布到 npm。默认连接 Quseit SaaS 平台，后端不在本仓库内；其他部署需自行替换平台配置。
+
+- 包名：`dsh-quseit-agent`
+- 版本：见 `package.json`，变更见 [CHANGELOG.md](CHANGELOG.md)
+- 兼容范围（`engines.dsh`）：`>=0.2.1-rc.1 <0.3.0`；开发构建要求 Node.js ≥ 22.18、pnpm ≥ 10
+- 许可：[MIT](LICENSE)；第三方组件与随包许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## 组件（= patch 行）
 
+`cordis.patch.yml` 插入三行。组件行使用 subpath 入口，只贡献宿主半边；承载行使用精确包名，唯一贡献浏览器 bundle。
+
 | 行 id | 入口 | 宿主职责 | 浏览器 UI |
 | --- | --- | --- | --- |
-| `quseit-skill-store` | `dsh-quseit-agent/store` | 品牌注入、技能商店（SaaS 打包/购买/安装）、智空间入口 | 侧栏品牌位 + 设置分区 |
-| `quseit-skill-studio` | `dsh-quseit-agent/studio` | 技能工作室：对话式认知编译器、二次调默认模型生成 SKILL.md、原子写入 `$DSH_HOME/skills` | 侧栏工作室面板（聊天 + 追问卡 + 覆盖率） |
-| `quseit-agent`（承载行） | `dsh-quseit-agent` | 注册内置的 `yao-meta-skill` 技能；仅贡献唯一浏览器 bundle | 关闭 = 全部浏览器界面消失 |
+| `quseit-skill-store` | `dsh-quseit-agent/store` | 品牌注入、技能商店（SaaS 打包/购买/安装、网络设置、记住登录）、智空间入口 | 侧栏品牌位 + 设置页技能商店分区 |
+| `quseit-skill-studio` | `dsh-quseit-agent/studio` | 技能工作室：对话式认知编译器、二次调默认模型生成 `SKILL.md`、原子写入 `$DSH_HOME/skills` | 侧栏工作室面板（聊天 + 追问卡 + 覆盖率） |
+| `quseit-agent`（承载行） | `dsh-quseit-agent` | 注册内置的 `yao-meta-skill` 技能；仅贡献唯一浏览器 bundle | 关闭 = 全部浏览器界面消失、内置技能注册停止；组件行的宿主路由继续运行 |
 
-浏览器半边按 `plugin-inventory` 行状态动态挂载（`src/client/enablement.ts`），
-`plugin-manager/changed` 事件驱动刷新；清单读取失败时保守全挂。
+浏览器半边按 `plugin-inventory` 行状态动态挂载（`src/client/enablement.ts`），`plugin-manager/changed` 事件驱动刷新；清单读取失败时保守全挂。单独关闭组件行只停该组件的宿主路由与界面。
+
+## 安装与升级
+
+需要已在运行的 DSH 运行时（Web / CLI profile，或桌面端应用）。
+
+- **CLI / Web profile**：`dsh plugin --profile <name> add ./dsh-quseit-agent-<version>.tgz`
+- **桌面端**：profile 由 Electron 托管，不能直接 `dsh plugin`；在应用内插件管理器的导入入口选择 tarball。
+
+每次重新分发前先提升 `package.json` 版本并更新 `CHANGELOG.md`：管理器会缓存同版本 tgz，同版本重装可能仍是旧内容。正式版本通过推送 `v<version>` tag 触发 [Release 工作流](../../.github/workflows/release.yml) 自动构建并附上 tarball 与 SHA-256；本地发布步骤见仓库 [发布指南](../../docs/release.md)。
+
+## 配置概览
+
+配置写在插件管理页对应行，或 profile patch 对应行的 `config:` 下。完整键、默认值与覆盖规则见仓库 [配置文档](../../docs/configuration.md)。
+
+| 行 | 配置键 | 默认值 |
+| --- | --- | --- |
+| `quseit-skill-store` | `brand.brandFile` | `$DSH_HOME/brand.yml`（不存在时使用包内 `brand.yml` 与代码默认值） |
+| | `store.apiBaseUrl` / `store.orgCode` | `https://api.quseit.cn` / `QUSEIT66` |
+| | `store.storeDir` | `$DSH_HOME/store-skills` |
+| | `store.tokenRef` / `store.rememberRef` | `QUSEIT_SAAS_TOKEN` / `QUSEIT_SAAS_PASSWORD` |
+| | `store.timeoutMs` / `store.maxBodyBytes` | `15000` / `65536` |
+| | `store.loginRateLimitWindowMs` / `store.loginRateLimitMaxAttempts` | `60000` / `10` |
+| | `agentSpace.enabled` | `false`（`false` 时回退看 `brand.yml` 的 `auth.aas_platform`，默认 `true`；另需账号活动组织具备智空间权益） |
+| | `agentSpace.apiBaseUrl` / `orgCode` / `tokenRef` | 同商店默认值（挂载了商店行时复用商店客户端） |
+| | `agentSpace.timeoutMs` / `maxBodyBytes` | `15000` / `65536` |
+| `quseit-skill-studio` | `skillsDir` | `$DSH_HOME/skills` |
+| | `maxBodyBytes` / `maxSkillFileBytes` | `65536` / `262144` |
+| | `timeoutMs` | `120000` |
+| `quseit-agent` | 无配置 | — |
+
+技能商店登录弹窗里的设置入口可查看生效的平台地址并保存运行时覆盖，覆盖保存在宿主存储中，优先级高于 `store.apiBaseUrl`；清空即恢复配置默认值。切换平台地址会清除上一地址的账号会话与记住的凭据。令牌与密码只保存在宿主侧，详见 [数据与安全](../../docs/data-and-security.md)。
 
 ## 技能工作室（quseit-skill-studio）
 
-行 `quseit-skill-studio` 提供对话式技能创建：认知编译器在 5 个维度上追问并
-跟踪覆盖率，点击「编译技能」后由宿主二次调用默认模型生成 `SKILL.md`，原子写入
-`$DSH_HOME/skills/<slug>/`，`dsh-skill-filesystem` 的目录 watch 立即发现，无需
-重启。
+行 `quseit-skill-studio` 提供对话式技能创建：认知编译器在 5 个维度上追问并跟踪覆盖率，点击「编译技能」后由宿主二次调用默认模型生成 `SKILL.md`，原子写入 `$DSH_HOME/skills/<slug>/`，`dsh-skill-filesystem` 的目录 watch 立即发现，无需重启。
 
-- 配置（插件管理页该行）：`skillsDir`（默认 `$DSH_HOME/skills`）、
-  `maxBodyBytes`（默认 64 KiB）、`timeoutMs`（默认 120000）、
-  `maxSkillFileBytes`（默认 256 KiB）。
 - 关闭该行：宿主路由与工作室界面一起消失，商店组件不受影响。
-- 模型：始终跟随「默认模型」设置；未配置时界面提示先到设置中选择模型。
-- 请求：`POST /api/skill-studio/chat`（SSE 流式对话）、
-  `POST /api/skill-studio/compile`（SSE 阶段事件 + 结果）。
-- 撰写规范：包内 `skills/yao-meta-skill/`（MIT，见 `NOTICE.md`）随 tarball
-  发布；承载行以最低优先级（rank 600）把它注册到 `ctx.skills` 供 agent 调用
-  ——商店已安装同名技能时以用户版本为准，未安装时内置副本兜底；编译提示词
-  则直接内联其中 6 篇方法论文档。外部改动只需替换该目录并重跑单测。
+- 模型：始终跟随「默认模型」设置，本行没有模型配置；未配置时界面提示先到设置中选择模型。
+- 请求：`POST /api/skill-studio/chat`（SSE 流式对话）、`POST /api/skill-studio/compile`（SSE 阶段事件 + 结果）；需要宿主 Connection 准入。
+- 撰写规范：包内 `skills/yao-meta-skill/`（MIT，见 `NOTICE.md` 与 `LICENSE`）随 tarball 发布；承载行以最低优先级（rank 600）把它注册到 `ctx.skills` 供 agent 调用——商店已安装同名技能时以用户版本为准，未安装时内置副本兜底；编译提示词则直接内联其中 6 篇方法论文档。外部改动只需替换该目录并重跑单测。
 
-## 日常
+## 显示名与图标
+
+- 行显示名/描述在各自的 `locale/{en,zh}.json`（`meta.title`/`meta.description`）。宿主按完整 specifier 解析 `<specifier>/locale/en.json`，因此每个可切换入口独占一个 locale 目录：`locale/`、`store/locale/`、`studio/locale/`；目录内只允许语言 id 文件名，不能放其他 `.json`。
+- 三行共用站点图标 `assets/icon.png`（500×500 PNG，16 KB，低于宿主 256 KiB 上限）。承载行通过清单 `"icon": "assets/icon.png"` 声明，组件行通过 `./store/icon`、`./studio/icon` 导出解析；`./icon` 同时供直接按图标资源引用的场景使用。
+
+## 开发与验证
+
+在包目录 `plugins/quseit-agent/` 或仓库根用 `pnpm --filter dsh-quseit-agent …` 执行：
 
 ```sh
-pnpm pack          # 产物 dsh-quseit-agent-<version>.tgz（prepack 自动构建）
-pnpm test          # 单测（无需 DSH）
-node e2e/run-e2e.mjs  # 需同步 harness 副本后运行（见仓库根 README 版本纪律）
+pnpm bundle        # tsdown：生成 lib/index.js、lib/store.js、lib/studio.js、lib/client.js
+pnpm check         # tsc --noEmit
+pnpm test          # node --test，单测无需 DSH
+pnpm pack          # prepack 自动构建，产物 dsh-quseit-agent-<version>.tgz（gitignore）
+node e2e/run-e2e.mjs  # 需先把新构建同步到 harness 检出的副本，见开发指南
 ```
 
-行显示名/描述在各自的 `locale/{en,zh}.json`（`meta.title`/`meta.description`；
-管理界面按 subpath 解析，目录内只允许语言 id 文件名）。
+`pnpm run verify`（仓库根）会校验包元数据、图标、导出目标与 vendored 预设完整性。源码布局、e2e 同步、上游版本纪律见 [开发指南](../../docs/development.md)，仓库整体结构见 [架构文档](../../docs/architecture.md)。
+
+## 文档
+
+- [第三方声明](THIRD_PARTY_NOTICES.md) · [CHANGELOG.md](CHANGELOG.md) · [English README](README.en.md)
+- [架构文档](../../docs/architecture.md)
+- [配置参考](../../docs/configuration.md)
+- [数据与安全](../../docs/data-and-security.md)
+- [开发指南](../../docs/development.md) · [发布指南](../../docs/release.md)
+- [贡献指南](../../CONTRIBUTING.md) · [行为准则](../../CODE_OF_CONDUCT.md) · [安全策略](../../SECURITY.md)

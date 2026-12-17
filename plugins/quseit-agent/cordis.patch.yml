@@ -3,8 +3,8 @@
 # the plugin manager can switch every component off alone; the carrier row
 # names the package exactly — only an exact-name row contributes the browser
 # bundle (client-modules resolves client sources by exact package specifier),
-# so switching the carrier row off removes every browser surface while host
-# components keep running.
+# so switching the carrier row off removes every browser surface and stops the
+# bundled skill registration while host components keep running.
 #
 # Stock surface this bundle replaces, carried over from the dsh-quseit-store
 # patch verbatim: DeepSeek account settings stay in the state that deployment
@@ -21,9 +21,11 @@
       name: 'dsh-quseit-agent/store'
     # Skill studio (host): guided SKILL.md compiler behind
     # /api/skill-studio/{chat,compile}, writing <skillsDir>/<slug>/SKILL.md.
-    # See docs/superpowers/specs/2026-11-05-dsh-skill-studio-design.md.
+    # Current docs: docs/configuration.md. Archived design record:
+    # docs/archive/specs/2026-11-05-dsh-skill-studio-design.md.
     - id: quseit-skill-studio
       name: 'dsh-quseit-agent/studio'
-    # Browser bundle carrier: no host behavior, mounts nothing.
+    # Browser bundle carrier: registers the bundled yao-meta-skill with the
+    # host skill registry and otherwise has no host behavior of its own.
     - id: quseit-agent
       name: 'dsh-quseit-agent'

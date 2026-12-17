@@ -1,16 +1,20 @@
 {
   "name": "dsh-quseit-agent",
-  "description": "Site-local Quseit plugin: skill store and skill studio components in one bundle",
+  "description": "Site-local Quseit DSH plugin: brand, skill store, AgentSpace and skill studio in one bundle",
   "version": "0.2.12",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
-  "files": ["lib", "brand.yml", "skills", "locale", "store/locale", "studio/locale", "cordis.patch.yml"],
+  "icon": "assets/icon.png",
+  "files": ["lib", "assets", "brand.yml", "skills", "licenses", "locale", "store/locale", "studio/locale", "cordis.patch.yml", "README.md", "README.en.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md"],
   "exports": {
     ".": "./lib/index.js",
     "./store": "./lib/store.js",
     "./studio": "./lib/studio.js",
     "./client": "./lib/client.js",
+    "./icon": "./assets/icon.png",
+    "./store/icon": "./assets/icon.png",
+    "./studio/icon": "./assets/icon.png",
     "./locale/en.json": "./locale/en.json",
     "./locale/zh.json": "./locale/zh.json",
     "./store/locale/en.json": "./store/locale/en.json",
@@ -19,6 +23,30 @@
     "./studio/locale/zh.json": "./studio/locale/zh.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quseit-ai/dsh-bundle-qbuilder.git",
+    "directory": "plugins/quseit-agent"
+  },
+  "homepage": "https://github.com/quseit-ai/dsh-bundle-qbuilder/tree/main/plugins/quseit-agent#readme",
+  "bugs": {
+    "url": "https://github.com/quseit-ai/dsh-bundle-qbuilder/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "quseit",
+    "skill-store",
+    "skill-studio",
+    "agent-space"
+  ],
+  "engines": {
+    "node": ">=22.18",
+    "dsh": ">=0.2.1-rc.1 <0.3.0"
   },
   "dsh": {
     "bundle": {
@@ -42,6 +70,7 @@
     "test": "node --test \"test/*.test.mjs\"",
     "e2e": "node e2e/run-e2e.mjs"
   },
+  "author": "Quseit",
   "license": "MIT",
   "dependencies": {
     "fflate": "catalog:",

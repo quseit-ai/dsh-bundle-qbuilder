@@ -1,12 +1,31 @@
 {
   "name": "dsh-site-plugins",
+  "description": "Quseit site-custom DeepSeek Harness (DSH) plugins: a pnpm workspace of installable bundles",
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "license": "MIT",
+  "author": "Quseit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quseit-ai/dsh-bundle-qbuilder.git"
+  },
+  "homepage": "https://github.com/quseit-ai/dsh-bundle-qbuilder#readme",
+  "bugs": {
+    "url": "https://github.com/quseit-ai/dsh-bundle-qbuilder/issues"
+  },
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": ">=22.18",
+    "pnpm": ">=10"
+  },
   "scripts": {
     "bundle": "pnpm -r run bundle",
     "check": "pnpm -r run check",
     "test": "pnpm -r run test",
+    "verify": "pnpm run verify:packages && pnpm run verify:client-bundle",
+    "verify:packages": "node scripts/verify-packages.mjs",
+    "verify:client-bundle": "node tools/client-bundle/verify.mjs",
     "pack:all": "pnpm --filter \"./plugins/**\" exec pnpm pack"
   },
   "devDependencies": {

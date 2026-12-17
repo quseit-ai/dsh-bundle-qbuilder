@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -13,6 +13,20 @@ test('exports map every runtime entry to a built artifact', () => {
   ]) {
     assert.equal(typeof target, 'string', `${specifier} must be a string export`)
     assert.ok(existsSync(new URL(`../${target}`, import.meta.url)), `${target} missing — run: pnpm --filter dsh-quseit-agent run bundle`)
+  }
+})
+
+test('the carrier manifest and all three rows resolve the same bounded site icon', () => {
+  assert.equal(pkg.icon, 'assets/icon.png')
+  const manifestIcon = new URL(`../${pkg.icon}`, import.meta.url)
+  assert.ok(existsSync(manifestIcon), 'manifest icon missing')
+  assert.ok(statSync(manifestIcon).size <= 256 * 1024, 'manifest icon exceeds the host 256 KiB limit')
+  for (const specifier of ['./icon', './store/icon', './studio/icon']) {
+    const target = pkg.exports[specifier]
+    assert.equal(typeof target, 'string', `${specifier} must map to the shipped icon file`)
+    const file = new URL(`../${target}`, import.meta.url)
+    assert.ok(existsSync(file), `${specifier} target missing`)
+    assert.equal(statSync(file).size, statSync(manifestIcon).size, `${specifier} should resolve the same icon`)
   }
 })
 

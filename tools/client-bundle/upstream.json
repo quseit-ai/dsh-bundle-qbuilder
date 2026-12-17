@@ -1,0 +1,75 @@
+{
+  "package": "deepseek-harness",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness",
+  "baseline": {
+    "tag": "dsh-v0.2.2-alpha.3",
+    "commit": "05b1cae8db6e674c5685101494d4eec24652424a",
+    "vendoredOn": "2026-11-04",
+    "hashesRecordedOn": "2026-12-17"
+  },
+  "notes": [
+    "This directory is a vendored copy of the upstream internal client build preset, not original code.",
+    "upstreamSha256 is the blob at baseline.commit; localSha256 is the vendored file in this repository at hashesRecordedOn.",
+    "status identical: byte-identical to upstream. modified: same file with local deltas listed below. excerpt: only part of the upstream module is copied.",
+    "Upstream master was already at package version 0.2.3-alpha.3 on 2026-12-17. This copy was NOT auto-synced; run verify.mjs --upstream <checkout> to inspect drift before upgrading.",
+    "See docs/development.md (section on the vendored client preset) for the resync procedure."
+  ],
+  "files": [
+    {
+      "local": "tsdown.client.ts",
+      "upstream": "packages/client/tsdown.client.ts",
+      "status": "modified",
+      "localSha256": "c54b43faf5a4d65df4109fb5c2cd936323ae00334f3e6dee911b9f4d1fcc82a3",
+      "upstreamSha256": "e0c559f871fc10541cb7d35691c40c252f8fca77ae75f0d5b721e57aebd5460f",
+      "notes": "Provenance header comment added and relative imports rewritten (../../scripts/* -> ./scripts/*, matching the vendored layout). Relative to the tag, INLINE_SAFE omits util-time and dsh-commands/builtin, and the intermediate bundle's process.env.NODE_ENV define is absent. The reason for those two omissions is not recorded; kept as vendored pending an upstream review."
+    },
+    {
+      "local": "modules/src/assets.ts",
+      "upstream": "packages/client/modules/src/assets.ts",
+      "status": "identical",
+      "localSha256": "c8a7f05107fc1251cdcaeaa74dacfe5b0ec4ea2cdb52d66cfdcc846a80c20d5e",
+      "upstreamSha256": "c8a7f05107fc1251cdcaeaa74dacfe5b0ec4ea2cdb52d66cfdcc846a80c20d5e",
+      "notes": "Byte-identical to the baseline tag."
+    },
+    {
+      "local": "modules/src/client/manifest.ts",
+      "upstream": "packages/client/modules/src/client/manifest.ts",
+      "status": "excerpt",
+      "localSha256": "3a96ed6ef224e8d97190dcfd966983879fea732ff0e0361b609f3ab668620849",
+      "upstreamSha256": "d18d83549dbe786ffd319e4bc18ffb0a03deb507a67bd3b00c06d7d087532b8b",
+      "notes": "Not a whole-file copy: a 22-line excerpt of the upstream module exposing only optionalStringArray, which the preset imports to validate dsh.client fields."
+    },
+    {
+      "local": "scripts/bundle-input-isolation.ts",
+      "upstream": "scripts/bundle-input-isolation.ts",
+      "status": "identical",
+      "localSha256": "0db3fdd8971a26ec35ede549d75e666d2ae0a38d7f0aa830bf93a2a90c7093f5",
+      "upstreamSha256": "0db3fdd8971a26ec35ede549d75e666d2ae0a38d7f0aa830bf93a2a90c7093f5",
+      "notes": "Byte-identical to the baseline tag."
+    },
+    {
+      "local": "scripts/client-build-environment.ts",
+      "upstream": "scripts/client-build-environment.ts",
+      "status": "identical",
+      "localSha256": "87b9aa669d55f384f04788474ed1189865ae00b4d3e253b2f68a46cbebffd094",
+      "upstreamSha256": "87b9aa669d55f384f04788474ed1189865ae00b4d3e253b2f68a46cbebffd094",
+      "notes": "Byte-identical to the baseline tag."
+    },
+    {
+      "local": "scripts/experimental-package-policy.ts",
+      "upstream": "scripts/experimental-package-policy.ts",
+      "status": "identical",
+      "localSha256": "5e82b92eaeb55a1ff7be5caa1d0e5cf7438e46a9e3707b507a2caea913c0c927",
+      "upstreamSha256": "5e82b92eaeb55a1ff7be5caa1d0e5cf7438e46a9e3707b507a2caea913c0c927",
+      "notes": "Byte-identical to the baseline tag."
+    },
+    {
+      "local": "web/src/platform.ts",
+      "upstream": "packages/client/web/src/platform.ts",
+      "status": "identical",
+      "localSha256": "5d76ea268c94a98d5938623a1928211862861700db177ec088dc66110871a079",
+      "upstreamSha256": "5d76ea268c94a98d5938623a1928211862861700db177ec088dc66110871a079",
+      "notes": "Byte-identical to the baseline tag."
+    }
+  ]
+}

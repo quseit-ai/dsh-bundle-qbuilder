@@ -1,0 +1,84 @@
+name: Bug report
+description: Report incorrect behavior in dsh-quseit-agent or the repository tooling
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. **Do not include tokens, passwords, remembered credentials, private keys, internal URLs, or personal data.** Security issues must be reported privately via the Security tab as described in SECURITY.md.
+  - type: input
+    id: plugin-version
+    attributes:
+      label: dsh-quseit-agent version
+      description: From package.json or the tarball filename.
+      placeholder: "0.2.12"
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH / Desktop version
+      description: Exact runtime version shown by DSH or the desktop app.
+      placeholder: "e.g. 0.2.2-rc.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Deployment surface
+      options:
+        - DSH web profile / CLI
+        - DSH Desktop (Electron-managed profile)
+        - Repository tooling (build, test, verify, CI)
+        - Other / unsure
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "e.g. Windows 10, macOS 15, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior and the impact. Mention which component row is enabled or disabled if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps; include configuration keys (with secrets removed) or a sanitized profile patch when relevant.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or screenshots
+      description: Remove secrets, account email, organization codes you consider private, local paths, and proprietary skill content before pasting.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a security report.
+          required: true
+        - label: I removed credentials, personal data, and private information from this report.
+          required: true

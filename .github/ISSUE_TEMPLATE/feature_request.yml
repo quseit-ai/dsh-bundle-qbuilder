@@ -1,0 +1,57 @@
+name: Feature request
+description: Suggest an improvement or new capability for dsh-quseit-agent or the repository
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Please describe the problem and use case before proposing a specific implementation. Do not include credentials or sensitive data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what blocks you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or API you would like. Note any alternative you considered.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Skill store / brand / AgentSpace
+        - Skill studio
+        - Packaging, build, CI, or documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: Target DSH / Desktop version (if relevant)
+      placeholder: "e.g. 0.2.2-rc.5"
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+      description: Optional. Anything you tried or any related projects to reference.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and documentation before raising this request.
+          required: true
+        - label: This request contains no credentials, personal data, or private information.
+          required: true
