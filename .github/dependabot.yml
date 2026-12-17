@@ -15,15 +15,39 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # DSH runtime packages (the catalog pins @deepseek-ai/cordis, schemastery,
+    # and every @deepseek-ai/dsh-* contract package together) are upgraded only
+    # as a coordinated migration with target-runtime e2e verification; see
+    # docs/development.md. Dependabot must not open them automatically.
+    # zod is likewise pinned to the version the host storage-domain types use.
+    ignore:
+      - dependency-name: '@deepseek-ai/*'
+      - dependency-name: zod
+      # Major upgrades below are migrations, not routine maintenance:
+      # React is supplied by the host module table, TypeScript/tsdown majors
+      # change the build output, and @types/node must track the supported Node.
+      - dependency-name: react
+        update-types:
+          - version-update:semver-major
+      - dependency-name: react-dom
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@types/react'
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: tsdown
+        update-types:
+          - version-update:semver-major
+      - dependency-name: js-yaml
+        update-types:
+          - version-update:semver-major
     groups:
-      dsh-runtime:
-        patterns:
-          - '@deepseek-ai/*'
       dev-dependencies:
         patterns:
           - '*'
-        exclude-patterns:
-          - '@deepseek-ai/*'
-    # DSH runtime packages are pinned in the catalog. A grouped runtime PR is a
-    # starting point only: upgrade all of them together and complete the
-    # target-runtime verification in docs/development.md before merging.
