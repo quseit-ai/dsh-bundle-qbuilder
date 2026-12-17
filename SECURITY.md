@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | --- | --- |
-| Latest released `0.2.x` of `dsh-quseit-agent` (currently `0.2.13`) | Yes |
+| Latest released `0.2.x` of `dsh-quseit-agent` (currently `0.2.14`) | Yes |
 | Older versions and local dev builds | No |
 
 This repository is Quseit's site-custom DSH plugin collection. Fixed releases are published as tarballs through GitHub Releases and are not published to public npm. Security fixes target the latest released version only. Report vulnerabilities in DSH itself or upstream packages to their respective maintainers.

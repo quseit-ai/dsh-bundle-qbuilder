@@ -41,7 +41,7 @@ pnpm run pack:all     # 各插件 pnpm pack；tarball 落在各自插件目录�
 - `pnpm-workspace.yaml` 的 catalog 是全部依赖版本的唯一来源；插件 `dependencies` / `devDependencies` 一律写 `"catalog:"`。`peerDependencies` 是对运行时的契约，保持字面量区间，不进 catalog。
 - 当前 catalog 以 `0.2.2-alpha.3` 系列为开发基线（多数 `@deepseek-ai/dsh-*` 写作 `^0.2.2-alpha.3`，`@deepseek-ai/cordis` 为 `4.0.6-alpha.2`、`@deepseek-ai/schemastery` 为 `3.18.6-alpha.2`），`zod` 固定 `4.4.3`。`devDependencies` 的宿主类型必须与目标运行时同版；漂移会让 tsc 同时加载两份同名类型，`pnpm run check` 从秒级退化到分钟级。
 - 升级运行时：只改根 `pnpm-workspace.yaml` 的 catalog → `pnpm install && pnpm run check` 确认仍秒级 → 在目标 DSH / Desktop 上重跑 e2e 与管理界面人工核对 → 同步更新各 `package.json` 的 `engines.dsh` 与 `peerDependencies` 区间并发布。
-- 当前声明范围：`engines.dsh` 与 dsh peers 为 `>=0.2.1-rc.1 <0.3.0`。2026-12-17 调查时上游 `master` 的包版本已是 `0.2.3-alpha.3`，社区插件普遍同时兼容 0.2.x / 0.3.x；本仓库 catalog 仍停在 0.2.2-alpha.3，尚未在 0.2.3 / 0.3 上验证。`engines.dsh` 是显式契约，改它前先有对应运行时的实测结果，不要仅凭版本号放宽。
+- 当前声明范围：`engines.dsh` 与 dsh peers 为 `>=0.2.1-rc.1 <0.4.0-0`（自 `0.2.14`）。开发 catalog 仍以 0.2.2-alpha.3 系列提供类型，但运行时已兼容 DSH `0.3.0-rc.2`：0.3 的 WebServer 会先完成 exact 路由鉴权并把 `peer` 作为第三参数传给 handler，插件路由必须用 `src/shared/route-admission.ts` 的 `admitRoute(ctx, req, res, peer)`，仅在 0.2.x 没有 `peer` 时才调用旧 `ctx.connection.admit(req)`；0.3 下重复调用会抛 `cannot get property "connection.authentication" without inject`，表现为空响应 400。已在隔离的真实 `0.3.0-rc.2` 宿主验证商店/AgentSpace/工作室路由准入及未认证 401；登录、安装、编译完整 e2e 仍需在目标环境人工核对。`engines.dsh` 是显式契约，改它前先有对应运行时的实测结果。
 - DSH 在 `engines.dsh` 缺省时才逐个检查 `@deepseek-ai/dsh*` peers；声明 `engines.dsh` 后以它为准，因此两者要保持一致。
 
 ## 本地验证与 e2e

@@ -2,6 +2,13 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.14] - 2026-12-17
+
+### Fixed
+
+- 修复在 DSH `0.3.0-rc.2` 桌面端打开技能商店设置时显示 `The store request failed (400).` 的问题。根因：0.3 的 WebServer 已对 exact 路由完成鉴权并把已准入的 `peer` 作为第三个参数传给处理器，插件路由若再调用旧版 `ctx.connection.admit(req)` 会抛 `cannot get property "connection.authentication" without inject`，被 0.3 WebServer 捕获为空响应 HTTP 400。新增 `src/shared/route-admission.ts`：收到宿主传入的 `peer` 时直接处理请求，仅在 0.2.x 未提供 `peer` 时沿用旧 `admit(req)` 路径；应用于技能商店、AgentSpace 与技能工作室的全部 exact 路由。两代行为的回归测试见 `test/route-admission.test.mjs`。
+- `engines.dsh` 与全部 `@deepseek-ai/dsh-*` peer 区间调整为 `>=0.2.1-rc.1 <0.4.0-0`，显式纳入 DSH `0.3.0-rc.2`，并排除下一主版本预发布。
+
 ## [0.2.13] - 2026-12-17
 
 ### Added

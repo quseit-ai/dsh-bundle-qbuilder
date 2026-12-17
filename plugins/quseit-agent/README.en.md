@@ -8,7 +8,7 @@ Quseit's site-customized plugin for DeepSeek Harness (DSH), packaged as **one bu
 
 - Package: `dsh-quseit-agent`
 - Version: see `package.json`; history in [CHANGELOG.md](CHANGELOG.md) (Chinese)
-- Compatibility (`engines.dsh`): `>=0.2.1-rc.1 <0.3.0`; building from source requires Node.js ≥ 22.18 and pnpm ≥ 10
+- Compatibility (`engines.dsh`): `>=0.2.1-rc.1 <0.4.0-0`; building from source requires Node.js ≥ 22.18 and pnpm ≥ 10
 - License: [MIT](LICENSE); bundled third-party components and shipped license texts are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 Most detailed guides under [`docs/`](../../docs/README.md) are currently in Chinese. This README and the repository [README.en.md](../../README.en.md) provide the English entry points.

@@ -8,6 +8,7 @@ import type {} from '@deepseek-ai/dsh-plugin-manager/types'
 import z from '@deepseek-ai/schemastery'
 import { buildMetaSkillGuidance, loadVendoredMetaSkill } from '../shared/meta-skill.ts'
 import { buildGenerationSystemPrompt } from '../shared/prompts.ts'
+import { admitRoute } from '../shared/route-admission.ts'
 import { handleChat } from './chat.ts'
 import { handleCompile } from './compile.ts'
 import { failResponse } from './http.ts'
@@ -58,13 +59,9 @@ export function apply(ctx: Context, config: Config): void {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${PREFIX}${path}`,
-      handler: async (req, res) => {
-        const admission = ctx.connection.admit(req)
-        if ('rejection' in admission) {
-          res.writeHead(admission.rejection, { 'cache-control': 'no-store' })
-          res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
-          return
-        }
+      handler: async (req: IncomingMessage, res: ServerResponse, peer?: unknown) => {
+        // DSH 0.3.x pre-admits exact routes and passes the Peer; 0.2.x needs connection.admit.
+        if (!admitRoute(ctx, req, res, peer)) return
         if (req.method !== 'POST') {
           res.writeHead(405, { allow: 'POST, HEAD', 'cache-control': 'no-store' })
           res.end()

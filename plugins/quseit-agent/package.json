@@ -1,7 +1,7 @@
 {
   "name": "dsh-quseit-agent",
   "description": "Site-local Quseit DSH plugin: brand, skill store, AgentSpace and skill studio in one bundle",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -46,7 +46,7 @@
   ],
   "engines": {
     "node": ">=22.18",
-    "dsh": ">=0.2.1-rc.1 <0.3.0"
+    "dsh": ">=0.2.1-rc.1 <0.4.0-0"
   },
   "dsh": {
     "bundle": {
@@ -79,12 +79,12 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <5",
-    "@deepseek-ai/dsh-agent-default-model": ">=0.2.1-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-credentials": ">=0.2.1-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-home-paths": ">=0.2.1-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-storage-domain": ">=0.2.1-rc.1 <0.3.0",
-    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.1 <0.3.0",
+    "@deepseek-ai/dsh-agent-default-model": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-home-paths": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-storage-domain": ">=0.2.1-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.2.1-rc.1 <0.4.0-0",
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "devDependencies": {

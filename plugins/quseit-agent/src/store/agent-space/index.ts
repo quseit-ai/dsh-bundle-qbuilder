@@ -17,6 +17,7 @@ import {
 import { ContentChangedError, previewLocalSkill, pushLocalSkill } from './push.ts'
 import { agentSpaceDomainSpec, type Receipt } from './spec.ts'
 import { deploymentOffersAgentSpace, orgHasAgentSpace } from './status.ts'
+import { admitRoute } from '../../shared/route-admission.ts'
 import { registerAgentSpaceTools } from './tools.ts'
 import { registerAgentSpaceCommands } from './commands.ts'
 
@@ -169,15 +170,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${PREFIX}/${path}`,
-      handler: async (req, res) => {
-        // These exact routes sit before the `/api` prefix, so they apply the
-        // same admission the login wall grants through Connection.
-        const admission = ctx.connection.admit(req)
-        if ('rejection' in admission) {
-          res.writeHead(admission.rejection, { 'cache-control': 'no-store' })
-          res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
-          return
-        }
+      handler: async (req: IncomingMessage, res: ServerResponse, peer?: unknown) => {
+        // These exact routes sit before the `/api` prefix. DSH 0.3.x webServer
+        // pre-admits them and passes the Peer; 0.2.x needs connection.admit.
+        if (!admitRoute(ctx, req, res, peer)) return
         if (req.method !== method) {
           res.writeHead(405, { allow: `${method}, HEAD`, 'cache-control': 'no-store' })
           res.end()

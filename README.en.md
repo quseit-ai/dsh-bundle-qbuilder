@@ -49,11 +49,11 @@ Bump the package version before shipping new contents; the plugin manager caches
 
 | Item | Status |
 | --- | --- |
-| Declared range (`engines.dsh` / peers) | `>=0.2.1-rc.1 <0.3.0`; includes 0.2.x prereleases, excludes `0.3.0-rc.1+` |
+| Declared range (`engines.dsh` / peers) | `>=0.2.1-rc.1 <0.4.0-0`; includes 0.2.x and 0.3.x (including prereleases), excludes 0.4 prereleases |
 | Current development catalog | `0.2.2-alpha.3` generation; `zod` pinned at `4.4.3` |
 | Automated verification | Every push/PR: `check`, `test`, `bundle`, `verify` on Ubuntu + Node 24 |
-| Live-host e2e / UI | Requires a local DSH profile and harness copy; not in CI, checked manually before release. The preview screenshot was captured from a real DSH Desktop window |
-| Upstream 0.3.0-rc.1 | Not adapted or verified yet; runtime upgrades are separate migrations (see [English development guide](docs/en/development.md#upstream-version-policy)) |
+| Live-host compatibility | Since `0.2.14`, the duplicate exact-route admission bug on DSH `0.3.0-rc.2` is fixed. Verified on an isolated real DSH `0.3.0-rc.2` host: store `/account`, `/network`, `/account/remembered`, `/status` return 200; AgentSpace `/status` returns 200; studio routes pass admission (GET returns 405); unauthenticated requests still return 401 |
+| Live-host e2e / UI | Requires a local DSH profile and harness copy; not in CI. Full sign-in, install, compile e2e flows and UI still need manual checks on the target runtime; the preview screenshot came from a real DSH Desktop window |
 
 ## Repository design
 

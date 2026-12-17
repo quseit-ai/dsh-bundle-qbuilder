@@ -29,6 +29,7 @@ import {
   type SkillManifest,
 } from '../skill-pack/index.ts'
 import { registerStoreTools } from './tools.ts'
+import { admitRoute } from '../../shared/route-admission.ts'
 import type { StoreInstallResult, StorePreview, StorePublishResult } from './tools.ts'
 import { registerStoreCommands } from './commands.ts'
 import { InvalidApiBaseUrlError, normalizeApiBaseUrl } from './network.ts'
@@ -448,15 +449,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${PREFIX}/${path}`,
-      handler: async (req, res) => {
-        // These exact routes sit before the `/api` prefix, so they apply the
-        // same admission the login wall grants through Connection.
-        const admission = ctx.connection.admit(req)
-        if ('rejection' in admission) {
-          res.writeHead(admission.rejection, { 'cache-control': 'no-store' })
-          res.end(admission.rejection === 401 ? 'unauthorized' : 'forbidden')
-          return
-        }
+      handler: async (req: IncomingMessage, res: ServerResponse, peer?: unknown) => {
+        // These exact routes sit before the `/api` prefix. DSH 0.3.x webServer
+        // pre-admits them and passes the Peer; 0.2.x needs connection.admit.
+        if (!admitRoute(ctx, req, res, peer)) return
         if (!methods.includes(req.method as 'GET' | 'POST')) {
           res.writeHead(405, { allow: `${methods.join(', ')}, HEAD`, 'cache-control': 'no-store' })
           res.end()

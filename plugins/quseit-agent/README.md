@@ -8,7 +8,7 @@ Quseit 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 - 包名：`dsh-quseit-agent`
 - 版本：见 `package.json`，变更见 [CHANGELOG.md](CHANGELOG.md)
-- 兼容范围（`engines.dsh`）：`>=0.2.1-rc.1 <0.3.0`；开发构建要求 Node.js ≥ 22.18、pnpm ≥ 10
+- 兼容范围（`engines.dsh`）：`>=0.2.1-rc.1 <0.4.0-0`；开发构建要求 Node.js ≥ 22.18、pnpm ≥ 10
 - 许可：[MIT](LICENSE)；第三方组件与随包许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## 组件（= patch 行）
