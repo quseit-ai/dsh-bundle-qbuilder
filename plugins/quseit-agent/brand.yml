@@ -1,15 +1,16 @@
 # Bundled brand defaults for this deployment. The Host reads this file at
-# startup, so an install carries the site's brand without a $DSH_HOME file.
-# A deployed $DSH_HOME/brand.yml overrides it key by key; the code fallbacks in
-# src/index.ts apply when neither file sets a key. Restart the Host after an
-# edit — the browser receives the snapshot in the served index frame.
+# startup, so an install carries the site account defaults without a
+# $DSH_HOME file. A deployed $DSH_HOME/brand.yml overrides it key by key; the
+# code fallbacks in src/store/brand.ts apply when neither file sets a key.
+# Restart the Host after an edit. The snapshot is published to host plugins
+# through the `dshxBrand` service; it is not injected into the page and the
+# plugin no longer replaces the DSH sidebar logo or title.
 #
 # Only `product` is set here: the account defaults differ between the Desktop
 # and Web surfaces (see `defaultBrandSnapshot`), so a bundled `auth` block
-# would force one surface's identity onto the other.
+# would force one surface's identity onto the other. `product.name` and
+# `product.replace_logo` remain accepted for compatibility with existing
+# brand.yml files but no longer affect the sidebar brand.
 product:
   name: DeepSeek Harness
-  # Replace the official DeepSeek Harness mark in the sidebar with this
-  # bundle's square logo (src/client/assets/logo-qbuilder.png). Set false to
-  # keep the shipped FishLogo artwork instead; the name above is unaffected.
   replace_logo: false

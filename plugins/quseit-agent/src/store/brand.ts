@@ -6,15 +6,14 @@ import type { Context } from '@deepseek-ai/cordis'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import z from '@deepseek-ai/schemastery'
 import { load as loadYaml } from 'js-yaml'
-import type {} from '@deepseek-ai/dsh-host-webserver'
-
-/** Global key carrying the brand snapshot in the served index frame. */
-export const BRAND_GLOBAL_KEY = '__DSHX_BRAND__'
 
 /**
- * Cordis service key of the brand snapshot. Host plugins read the same file
- * the browser receives: host plugins use `auth.api_base_url` and
- * `auth.org_code` as the platform the skill store signs in against.
+ * Cordis service key of the brand snapshot. Host plugins read the same file:
+ * `auth.api_base_url` and `auth.org_code` are the platform the skill store
+ * signs in against, and `auth.aas_platform` decides the AgentSpace entry.
+ * The plugin no longer injects the snapshot into the page or occupies the DSH
+ * sidebar brand slots, so the DSH logo and title stay untouched; `product.*`
+ * keys are still accepted for `brand.yml` compatibility.
  */
 export const BRAND_SERVICE = 'dshxBrand'
 
@@ -46,13 +45,15 @@ export function resolveBuiltinBrandFile(moduleUrl: string): string {
 export const BUILTIN_BRAND_FILE = resolveBuiltinBrandFile(import.meta.url)
 
 /**
- * Brand snapshot consumed by client packages. Field names follow the
- * qagent-compatible `brand.yml` semantics; SaaS endpoints are empty and
- * features report disabled when no `brand.yml` is deployed.
+ * Brand snapshot published to host plugins. Field names follow the
+ * qagent-compatible `brand.yml` semantics; `productName` and `replaceLogo`
+ * stay for compatibility only — the plugin no longer replaces the DSH sidebar
+ * logo or title. SaaS endpoints are empty and features report disabled when no
+ * `brand.yml` is deployed.
  */
 export interface BrandSnapshot {
   productName: string
-  /** Whether the client renders the bundled site logo in place of the official mark. */
+  /** Kept for `brand.yml` compatibility; the DSH sidebar mark is not replaced. */
   replaceLogo: boolean
   auth: {
     enabled: boolean
@@ -73,7 +74,6 @@ export const Config: z<Config> = z.object({
 })
 
 export const name = 'dshx-brand'
-export const inject = ['webServer']
 
 /**
  * Whether this Host runs the Desktop shell's own profile. The boot
@@ -199,9 +199,9 @@ export async function resolveBrand(baseUrl: string | undefined, brandFile: strin
 }
 
 /**
- * Load the site brand once at startup and publish it to every rendered
- * index frame through `webserver/index-inject`.
- * @param ctx - plugin context with the web server available.
+ * Load the site brand once at startup and publish it to host plugins through
+ * the `dshxBrand` service. The DSH sidebar logo and title are not replaced.
+ * @param ctx - plugin context.
  * @param config - plugin configuration.
  * @throws {Error} rethrows `loadBrand` validation failures so a malformed
  * deployment fails startup loudly.
@@ -209,7 +209,4 @@ export async function resolveBrand(baseUrl: string | undefined, brandFile: strin
 export async function apply(ctx: Context, config: Config): Promise<void> {
   const brand = await resolveBrand(ctx.baseUrl, config.brandFile)
   ctx.provide(BRAND_SERVICE, brand)
-  ctx.on('webserver/index-inject', (table) => {
-    table.push({ kind: 'global', name: BRAND_GLOBAL_KEY, value: brand })
-  })
 }

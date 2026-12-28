@@ -24,12 +24,12 @@
 | --- | --- | --- | --- |
 | `brand.brandFile` | string | `$DSH_HOME/brand.yml` | 部署者品牌覆盖文件。文件不存在时沿用包内品牌；存在时按键覆盖 |
 
-品牌生效顺序：代码内置默认快照 → 包内 `brand.yml` → `brand.brandFile` 文件。包内 `brand.yml` 随 tarball 发布，本包只设置 `product.name: DeepSeek Harness` 与 `replace_logo: false`；代码默认快照区分 Desktop（默认启用站点账号平台）与 Web（默认不启用，空账号平台）。部署文件顶层只接受 `product`、`auth`、`skills_store_home_url`，出现未知顶层键或类型不符会报错并阻止品牌注入。
+品牌生效顺序：代码内置默认快照 → 包内 `brand.yml` → `brand.brandFile` 文件。包内 `brand.yml` 随 tarball 发布，本包只设置 `product.name: DeepSeek Harness` 与 `replace_logo: false`；代码默认快照区分 Desktop（默认启用站点账号平台）与 Web（默认不启用，空账号平台）。部署文件顶层只接受 `product`、`auth`、`skills_store_home_url`，出现未知顶层键或类型不符会报错并阻止品牌快照加载。**插件不再替换 DSH 侧栏左上角的 Logo 与标题**：客户端不再占用侧栏品牌槽位，也不向页面注入 `__DSHX_BRAND__`，快照仅通过 `dshxBrand` 服务供宿主插件使用；`product.*` 键为兼容既有 `brand.yml` 保留但不再影响界面。
 
 | `brand.yml` 键 | 必填条件 | 说明 |
 | --- | --- | --- |
-| `product.name` | 写 `product` 块时必填 | 侧栏产品显示名 |
-| `product.replace_logo` | 可选布尔 | `true` 用本包 logo 替换官方图标；包内文件设为 `false`，即默认保留官方图标 |
+| `product.name` | 写 `product` 块时必填 | 为兼容保留；不再影响侧栏标题 |
+| `product.replace_logo` | 可选布尔 | 为兼容保留；不再替换官方图标（侧栏始终使用 DSH 官方 Logo 与标题） |
 | `auth.enabled` | 写 `auth` 块时必填布尔 | 是否启用站点账号平台 |
 | `auth.aas_platform` | 写 `auth` 块时必填布尔 | 品牌快照是否展示智空间入口；默认 `true` |
 | `auth.api_base_url` | `auth.enabled: true` 时必填非空字符串 | 品牌快照里的平台地址；代码默认 Desktop 为 `https://api.quseit.cn`、Web 为空 |

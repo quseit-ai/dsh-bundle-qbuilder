@@ -5,8 +5,7 @@
  * The development launcher already exposes the renderer on port 9222 and the
  * main process on 9229; this script only waits for that endpoint and evaluates
  * `location.href` plus the visible text, so the application shell is
- * observable without driving the GUI by hand. It also reports the sidebar
- * brand mark: the bundle's own logo asset URL and whether the image decoded.
+ * observable without driving the GUI by hand.
  * A fresh home opens on the stock
  * welcome window, so the probe dismisses it and reads the workspace document
  * behind it. The skill store signs in from its settings section, not from the
@@ -152,20 +151,6 @@ try {
     href: location.href.replace(location.search, location.search === '' ? '' : '?<redacted>'),
     title: document.title,
     forms: document.forms.length,
-    // The sidebar brand mark is this bundle's own occupant: report its served
-    // URL and whether the image decoded, so a broken asset route is visible.
-    logo: (() => {
-      const image = document.querySelector('img[src*="logo-qbuilder"], img[src^="data:image/png"]')
-      if (image === null) return null
-      const src = image.getAttribute('src') ?? ''
-      return {
-        // The mark is inlined, so print the prefix rather than the whole payload.
-        src: src.startsWith('data:') ? src.slice(0, 24) + '…' : src,
-        inline: src.startsWith('data:'),
-        loaded: image.complete && image.naturalWidth > 0,
-        width: image.naturalWidth,
-      }
-    })(),
     text: document.body.innerText.replace(/\\s+/g, ' ').trim().slice(0, 400),
   })`
   const settleDeadline = Date.now() + 45_000
@@ -223,7 +208,6 @@ try {
         : (await fetch(new URL(storeSource, ready), { headers: { cookie }, signal: AbortSignal.timeout(10_000) })).status
       surface = {
         status: page.status,
-        brandInjected: html.includes('__DSHX_BRAND__'),
         // Without a Host-side wall the first document is the application index;
         // a wall-owning Host answers with its own minimal login form instead.
         loginWall: html.includes('id="password"'),

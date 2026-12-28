@@ -313,7 +313,7 @@ async function main() {
       && [...jar.cookies.keys()].some(name => name.startsWith('dsh-auth-')))
     const spa = await call('/')
     check('the application document serves the SPA directly', spa.status === 200 && spa.text.includes('<script'))
-    check('brand snapshot is injected into the first frame', spa.text.includes('__DSHX_BRAND__'))
+    check('the removed brand override is not injected into the first frame', !spa.text.includes('__DSHX_BRAND__'))
     const storeStatus = await call('/api/skills/status')
     check('the store answers before any platform sign-in', storeStatus.status === 200
       && storeStatus.json?.configured === false && storeStatus.json?.email === null, `${String(storeStatus.status)} ${storeStatus.text.slice(0, 200)}`)
