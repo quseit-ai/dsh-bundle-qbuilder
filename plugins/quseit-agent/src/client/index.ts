@@ -27,7 +27,7 @@ type GlueContext = ClientContext & { readonly remote: RemoteFace }
  * registered component (the pre-glue behavior), logged once, never blocking
  * boot.
  */
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginInventory']
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginInventory']
 
 /** Component registry: row subpath → browser half. */
 const COMPONENTS: Readonly<Record<string, object | undefined>> = { store: storeClient, studio: studioClient }

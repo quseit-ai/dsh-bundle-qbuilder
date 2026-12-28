@@ -4,11 +4,11 @@
 
 English | [中文](README.md)
 
-Quseit's site-customized plugin for DeepSeek Harness (DSH), packaged as **one bundle with multiple components**: install a single tarball, then enable or disable its component rows in the DSH plugin manager. The package is `private: true` and distributed as tarballs built from this repository or attached to GitHub Releases; it is not published to npm. It connects to the Quseit SaaS platform by default, whose backend is not in this repository; other deployments must supply their own platform configuration.
+QUSEIT's site-customized plugin for DeepSeek Harness (DSH), packaged as **one bundle with multiple components**: install a single tarball, then enable or disable its component rows in the DSH plugin manager. The package is `private: true` and distributed as tarballs built from this repository or attached to GitHub Releases; it is not published to npm. It connects to the QUSEIT SaaS platform by default, whose backend is not in this repository; other deployments must supply their own platform configuration.
 
 - Package: `dsh-quseit-agent`
 - Version: see `package.json`; history in [CHANGELOG.md](CHANGELOG.md) (Chinese)
-- Compatibility (`engines.dsh`): `>=0.2.1-rc.1 <0.4.0-0`; building from source requires Node.js ≥ 22.18 and pnpm ≥ 10
+- Compatibility (`engines.dsh`): `>=0.2.1-rc.1 <0.5.0-0`; building from source requires Node.js ≥ 22.18 and pnpm ≥ 10
 - License: [MIT](LICENSE); bundled third-party components and shipped license texts are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 Most detailed guides under [`docs/`](../../docs/README.md) are currently in Chinese. This README and the repository [README.en.md](../../README.en.md) provide the English entry points.
@@ -41,8 +41,10 @@ Configure the row in the plugin manager, or under the row's `config:` in a profi
 | Row | Key | Default |
 | --- | --- | --- |
 | `quseit-skill-store` | `brand.brandFile` | `$DSH_HOME/brand.yml` (falls back to the bundled `brand.yml` and code defaults when absent) |
+| | `store.backend` | `quseit` (or `skillhub`) |
 | | `store.apiBaseUrl` / `store.orgCode` | `https://api.quseit.cn` / `QUSEIT66` |
-| | `store.storeDir` | `$DSH_HOME/store-skills` |
+| | `store.skillHubBaseUrl` | `http://127.0.0.1:8000` |
+| | `store.storeDir` / `store.pluginDir` | `$DSH_HOME/store-skills` / `$DSH_HOME/store-plugins` |
 | | `store.tokenRef` / `store.rememberRef` | `QUSEIT_SAAS_TOKEN` / `QUSEIT_SAAS_PASSWORD` |
 | | `store.timeoutMs` / `store.maxBodyBytes` | `15000` / `65536` |
 | | `store.loginRateLimitWindowMs` / `store.loginRateLimitMaxAttempts` | `60000` / `10` |

@@ -42,7 +42,9 @@ The brand snapshot's `auth` section supplies site-account presentation. The skil
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
+| `store.backend` | string | `quseit` | Default store backend: `quseit` (shown as "Official hosted") or `skillhub` (shown as "Private deployment"); switchable at runtime and recorded in the storage domain |
 | `store.apiBaseUrl` | string | `https://api.quseit.cn` | Default SaaS origin for store and platform-account calls |
+| `store.skillHubBaseUrl` | string | `http://127.0.0.1:8000` | Default origin for the private deployment (SkillHub) backend, isolated from the Quseit network override |
 | `store.orgCode` | string | `QUSEIT66` | Organization code sent with every request |
 | `store.tokenRef` | string | `QUSEIT_SAAS_TOKEN` | Host credential-store reference for the bearer token; AgentSpace reads the same reference |
 | `store.rememberRef` | string | `QUSEIT_SAAS_PASSWORD` | Host credential-store reference for the password saved by "remember account and password" |
@@ -53,6 +55,8 @@ The brand snapshot's `auth` section supplies site-account presentation. The skil
 | `store.loginRateLimitMaxAttempts` | positive integer | `10` | Failed attempts allowed per remote address per window; only platform refusals count |
 
 **Runtime network override:** the gear in the sign-in dialog reads and writes `/api/skills/network`. A saved `apiBaseUrl` is normalized to an `http(s)` origin without a trailing slash and stored in the `skill_store` domain global `network.apiBaseUrl`; clearing it restores the configured default. While set, store requests read it live and AgentSpace reuses the store client when that row is mounted. Changing to a different origin clears the previous account session and remembered credentials; an unchanged origin keeps them.
+
+**Backend switch:** the store settings page switches `store.backend` between "Official hosted" (`quseit`) and "Private deployment" (`skillhub`). Choosing private deployment first asks for a private deployment address that starts with `http://` or `https://`; only a non-empty `http(s)` URL is accepted, and the backend switches once it is saved to `skillhubNetwork.apiBaseUrl` (the same request can carry `apiBaseUrl` on `POST /api/skills/backend`). The settings page shows the active private deployment address with a "Change address" action.
 
 ### `agentSpace`
 

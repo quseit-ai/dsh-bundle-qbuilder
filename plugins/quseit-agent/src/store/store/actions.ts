@@ -13,7 +13,9 @@ import {
   type SaasClient,
   type SkillManifest,
 } from '../skill-pack/index.ts'
-import type { Installation } from './spec.ts'
+import type { Installation, PluginInstallation } from './spec.ts'
+import type { BackendId, StoreCapabilities } from './backends.ts'
+import type { PluginManifest } from './plugin-pack.ts'
 import { describeError } from './errors.ts'
 
 /** What `installSkill` returns; mirrors the `POST /api/skills/install` body. */
@@ -38,6 +40,24 @@ export interface StorePublishResult {
   readonly version: string
   readonly sha256: string
   readonly status: string
+  readonly kind?: 'SKILL' | 'PLUGIN'
+  readonly pluginType?: 'DSH' | 'QBUILDER'
+}
+
+export interface StorePluginPreview {
+  manifest: PluginManifest
+  files: string[]
+  sha256: string
+  totalBytes: number
+  zipBytes: number
+}
+
+export interface StorePluginInstallResult {
+  installed: string
+  version: string
+  sha256: string
+  plugin: PluginInstallation
+  restartRequired: boolean
 }
 
 /** The store internals the chat surfaces share with the HTTP routes. */
@@ -45,6 +65,9 @@ export interface StoreToolsDeps {
   readonly client: SaasClient
   /** Signed-in account email for the confirmation cards; `null` when linked indirectly. */
   readonly email: () => string | null
+  readonly marketLibrary?: (kind: 'SKILL' | 'PLUGIN', signal?: AbortSignal) => Promise<unknown>
+  readonly backendId?: () => BackendId
+  readonly capabilities?: () => StoreCapabilities
   readonly previewSkill: (dir: string, overrides?: PackOverrides) => Promise<StorePreview>
   readonly publishSkill: (
     dir: string,
@@ -52,9 +75,24 @@ export interface StoreToolsDeps {
     overrides?: PackOverrides,
     signal?: AbortSignal,
   ) => Promise<StorePublishResult>
+  readonly submitReviewSkill?: (slug: string, signal?: AbortSignal) => Promise<StorePublishResult>
   readonly installSkill: (id: string, version: string, signal?: AbortSignal) => Promise<StoreInstallResult>
   readonly uninstallSkill: (slug: string) => Promise<void>
   readonly installedRecords: () => Promise<readonly Installation[]>
+  readonly previewPlugin?: (dir: string) => Promise<StorePluginPreview>
+  readonly publishPlugin?: (
+    dir: string,
+    previewHash: string,
+    category?: string,
+    signal?: AbortSignal,
+  ) => Promise<StorePublishResult>
+  readonly installedPlugins?: () => Promise<readonly PluginInstallation[]>
+  readonly installPlugin?: (
+    id: string,
+    version: string,
+    signal?: AbortSignal,
+  ) => Promise<StorePluginInstallResult>
+  readonly uninstallPlugin?: (slug: string) => Promise<void>
 }
 
 /**
@@ -67,7 +105,7 @@ export type PublishResult = {
   ok: boolean
   skill?: { name: string; slug: string; version: string }
   preview?: { fileCount: number; totalBytes: number; zipBytes: number; sha256: string; files: string[] }
-  published?: { skillId: string; version: string; status: string; sha256: string }
+  published?: { skillId: string; version: string; status: string; sha256: string; kind?: string; pluginType?: string }
   cancelled?: boolean
   error?: string
   note?: string
@@ -134,6 +172,23 @@ export async function publishStoreAction(
       // Packing here (rather than reading SKILL.md alone) keeps the slug the
       // archive would carry, including any --slug/--version overrides.
       const manifest = (await deps.previewSkill(located.skill.dir, overrides)).manifest
+      if (deps.submitReviewSkill !== undefined) {
+        const verdict = input.confirm === undefined
+          ? { allowed: true as const }
+          : await input.confirm({ kind: 'review', manifest })
+        if (!verdict.allowed) {
+          return { action: input.action, ok: false, cancelled: true, error: verdict.message }
+        }
+        const submitted = await deps.submitReviewSkill(manifest.slug, exec.signal)
+        return {
+          action: input.action,
+          ok: true,
+          skill: { name: manifest.name, slug: manifest.slug, version: manifest.version },
+          published: { ...submitted },
+          note: 'Submitted to the review queue. The platform sends no notification when the review lands; '
+            + 'the user can see the state under their submissions in the console.',
+        }
+      }
       const rows = mineRows(await deps.client.request<unknown>(
         'GET', '/api/v1/skills/mine', undefined, false, exec.signal,
       ))
@@ -198,8 +253,8 @@ export async function publishStoreAction(
       action: input.action,
       ok: true,
       skill,
-      published,
-      note: 'The skill is uploaded and waiting for review (IN_REVIEW) — it is not visible to others yet. '
+      published: { ...published },
+      note: `The skill is uploaded and waiting for review (${published.status}) — it is not visible to others yet. `
         + 'Read the stored metadata back to the user and confirm it is what they intended.',
     }
   } catch (error) {

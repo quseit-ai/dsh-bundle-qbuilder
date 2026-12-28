@@ -40,10 +40,10 @@ pnpm run pack:all     # 各插件 pnpm pack，tarball 落在各自插件目录
 
 | 项目 | 状态 |
 | --- | --- |
-| 声明范围（`engines.dsh` / peers） | `>=0.2.1-rc.1 <0.4.0-0`；包含 0.2.x 与 0.3.x（含预发布），排除 0.4 预发布 |
-| 当前开发基线（catalog） | `0.2.2-alpha.3` 系列；`zod` 固定 `4.4.3` |
+| 声明范围（`engines.dsh` / peers） | `>=0.2.1-rc.1 <0.5.0-0`；包含 0.2.x–0.4.x（含预发布），排除 0.5 预发布 |
+| 当前开发基线（catalog） | `0.4.0-rc.1` 系列；`cordis` `4.3.0`、`schemastery` `3.21.0`、`zod` `4.6.6`、`react` `^19.3.1` |
 | 自动化验证 | 每次 push / PR：Ubuntu + Node 24 上运行 `check`、`test`、`bundle`、`verify` |
-| 真实宿主兼容 | 自 `0.2.14` 修复 DSH `0.3.0-rc.2` 的 exact 路由重复准入问题；已在隔离的真实 DSH `0.3.0-rc.2` 宿主上验证商店 `/account`、`/network`、`/account/remembered`、`/status` 返回 200，AgentSpace `/status` 返回 200，工作室路由通过准入（GET 返回 405）；未认证请求保持 401 |
+| 真实宿主兼容 | 自 `0.2.14` 修复 DSH `0.3.0-rc.2` 的 exact 路由重复准入问题；已在隔离的真实 DSH `0.3.0-rc.2` 宿主上验证商店 `/account`、`/network`、`/account/remembered`、`/status` 返回 200，AgentSpace `/status` 返回 200，工作室路由通过准入（GET 返回 405）；未认证请求保持 401。自 `0.2.17` 兼容 DSH `0.4.0-rc.1`（关联服务键 `:`、`@deepseek-ai/dsh-llm/types`、catalog 对齐 0.4.0-rc.1），已对照 0.4 类型与源码通过 `check` / `test` |
 | 真实宿主 e2e / 界面 | 需本机 DSH profile 与 harness 副本，目前不跑在 CI；登录、安装、编译等完整 e2e 与界面仍需目标运行时人工核对；预览截图来自真实 DSH Desktop |
 
 ## 结构要点

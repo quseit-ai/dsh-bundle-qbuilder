@@ -90,7 +90,7 @@ e2e 不直接测本仓库构建，详见 [开发指南](development.md#本地验
 
 ## 共享构建预设（vendored）
 
-`tools/client-bundle/` 不是本仓库原创代码，而是 deepseek-harness 内部客户端构建预设的副本：`tsdown.client.ts` 及其依赖的 `modules/src/assets.ts`、`modules/src/client/manifest.ts`（仅保留所需函数）、`scripts/*`、`web/src/platform.ts`。上游没有把该预设作为公开包发布，所以这里按相对路径整体 vendor。真实基线、已记录的本地上游差异与校验方式见 [开发指南](development.md#vendored-client-构建预设)。
+`tools/client-bundle/` 不是本仓库原创代码，而是 deepseek-harness 内部客户端构建预设的副本：`tsdown.client.ts` 及其依赖的 `modules/src/assets.ts`、`modules/src/client/manifest.ts`（仅保留所需函数）、`scripts/*`、`web/src/platform.ts`。上游没有把该预设作为公开包发布，所以这里按相对路径整体 vendor。`client-styles.ts` 是本仓库原创模块：它补上 DSH `0.2.2-rc.2` 的模块元信息契约（`meta().stylesheets`）与忽略 `meta` 的旧运行时兜底标签，预设只负责接线。真实基线、已记录的本地上游差异与校验方式见 [开发指南](development.md#vendored-client-构建预设)。
 
 ## 相关文档
 

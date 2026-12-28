@@ -2,7 +2,15 @@
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import { SkillStoreSection, type NetworkView, type SkillStoreInjected } from './SkillStoreSection.tsx'
+import {
+  SkillStoreSection,
+  type BackendAddressView,
+  type BackendView,
+  type NetworkView,
+  type PluginInstallationView,
+  type PluginPreviewView,
+  type SkillStoreInjected,
+} from './SkillStoreSection.tsx'
 import { en, zh, type SkillStoreKey } from './locales.ts'
 
 export const inject = ['slots', 'locale']
@@ -39,6 +47,77 @@ function networkView(body: Record<string, unknown>): NetworkView {
   }
 }
 
+function addressView(value: unknown): BackendAddressView {
+  const source = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  return {
+    apiBaseUrl: typeof source.apiBaseUrl === 'string' ? source.apiBaseUrl : '',
+    defaultApiBaseUrl: typeof source.defaultApiBaseUrl === 'string' ? source.defaultApiBaseUrl : '',
+    overridden: source.overridden === true,
+  }
+}
+
+function backendView(body: Record<string, unknown>): BackendView {
+  const capabilities = typeof body.capabilities === 'object' && body.capabilities !== null
+    ? body.capabilities as Record<string, unknown>
+    : {}
+  const backend = body.backend === 'skillhub' ? 'skillhub' : 'quseit'
+  const addresses = typeof body.addresses === 'object' && body.addresses !== null
+    ? body.addresses as Record<string, unknown>
+    : {}
+  return {
+    backend,
+    capabilities: {
+      backend,
+      pricing: capabilities.pricing === true,
+      agentSpace: capabilities.agentSpace === true,
+      submitReview: capabilities.submitReview === true,
+      pluginPublish: capabilities.pluginPublish === true,
+      localPluginPublish: capabilities.localPluginPublish === true,
+      pluginInstall: capabilities.pluginInstall === true,
+    },
+    apiBaseUrl: typeof body.apiBaseUrl === 'string' ? body.apiBaseUrl : '',
+    overridden: body.overridden === true,
+    addresses: {
+      quseit: addressView(addresses.quseit),
+      skillhub: addressView(addresses.skillhub),
+    },
+  }
+}
+
+function pluginPreviewView(body: Record<string, unknown>): PluginPreviewView {
+  const manifestRaw = typeof body.manifest === 'object' && body.manifest !== null ? body.manifest as Record<string, unknown> : {}
+  const text = (source: Record<string, unknown>, key: string): string =>
+    typeof source[key] === 'string' ? source[key] as string : ''
+  return {
+    manifest: {
+      name: text(manifestRaw, 'name'),
+      slug: text(manifestRaw, 'slug'),
+      version: text(manifestRaw, 'version'),
+      description: text(manifestRaw, 'description'),
+      pluginType: text(manifestRaw, 'pluginType') === 'QBUILDER' ? 'QBUILDER' : 'DSH',
+    },
+    files: Array.isArray(body.files) ? body.files.filter((entry): entry is string => typeof entry === 'string') : [],
+    sha256: text(body, 'sha256'),
+    totalBytes: typeof body.totalBytes === 'number' ? body.totalBytes : 0,
+    zipBytes: typeof body.zipBytes === 'number' ? body.zipBytes : 0,
+  }
+}
+
+function pluginInstallationView(value: unknown): PluginInstallationView {
+  const source = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  const text = (key: string): string => typeof source[key] === 'string' ? source[key] as string : ''
+  return {
+    backend: source.backend === 'skillhub' ? 'skillhub' : 'quseit',
+    id: text('id'),
+    slug: text('slug'),
+    name: text('name'),
+    version: text('version'),
+    pluginType: text('pluginType'),
+    sha256: text('sha256'),
+    installedAt: typeof source.installedAt === 'number' ? source.installedAt : 0,
+  }
+}
+
 /**
  * Register the skill store settings section. All data operations and copy
  * arrive through the injected face; the component owns form state only.
@@ -72,13 +151,35 @@ export function apply(ctx: ClientContext): void {
       const ticket = await request<{ url: string }>('/api/agent-space/sso', { method: 'POST', body: '{}' })
       window.open(ticket.url, '_blank', 'noopener,noreferrer')
     },
-    library: async () => request('library'),
+    library: async (kind = 'SKILL') => request(kind === 'PLUGIN' ? 'library?kind=PLUGIN' : 'library'),
     installed: async () => request('installed'),
     install: async (id, version) => request('install', {
       method: 'POST',
       body: JSON.stringify({ id, version }),
     }),
     uninstall: async (slug) => request('uninstall', { method: 'POST', body: JSON.stringify({ slug }) }),
+    backend: async () => backendView(await request<Record<string, unknown>>('backend')),
+    setBackend: async (backend, apiBaseUrl) => backendView(await request<Record<string, unknown>>('backend', {
+      method: 'POST',
+      body: JSON.stringify(apiBaseUrl === undefined ? { backend } : { backend, apiBaseUrl }),
+    })),
+    pluginPreview: async dir => pluginPreviewView(await request<Record<string, unknown>>('plugin-preview', {
+      method: 'POST',
+      body: JSON.stringify({ dir }),
+    })),
+    pluginPublish: async (dir, previewHash, category) => request('plugin-publish', {
+      method: 'POST',
+      body: JSON.stringify({ dir, previewHash, ...(category === undefined || category === '' ? {} : { category }) }),
+    }),
+    plugins: async () => {
+      const body = await request<{ plugins?: unknown }>('plugins')
+      return { plugins: Array.isArray(body.plugins) ? body.plugins.map(entry => pluginInstallationView(entry)) : [] }
+    },
+    pluginInstall: async (id, version) => request('plugin-install', {
+      method: 'POST',
+      body: JSON.stringify({ id, version }),
+    }),
+    pluginUninstall: async slug => request('plugin-uninstall', { method: 'POST', body: JSON.stringify({ slug }) }),
     network: async () => networkView(await request<Record<string, unknown>>('network')),
     setNetwork: async (apiBaseUrl) => networkView(await request<Record<string, unknown>>('network', {
       method: 'POST',

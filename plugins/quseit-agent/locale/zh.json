@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Quseit Agent",
-    "description": "Quseit 插件的浏览器界面总开关。关闭本行将移除全部浏览器界面,宿主功能继续运行。"
+    "title": "QUSEIT 技能中心",
+    "description": "QUSEIT 技能中心插件是一套完整的技能套件，由 QUSEIT 技能商店与技能工作室组成，帮助你便捷地构建和发布自己的技能与插件，支持发布至官方托管或私有部署的技能商店。技能工作室用法及技能商店使用方法，请访问 https://www.quseit.cn 查看。"
   }
 }

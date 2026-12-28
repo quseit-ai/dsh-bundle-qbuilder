@@ -12,7 +12,13 @@ import {
   listLocalSkills,
   type LocalSkillCatalog,
 } from '../skill-pack/index.ts'
-import { publishStoreAction, type PublishResult, type StoreToolsDeps } from './actions.ts'
+import {
+  publishStoreAction,
+  type PublishResult,
+  type StorePluginPreview,
+  type StorePublishResult,
+  type StoreToolsDeps,
+} from './actions.ts'
 
 /** Command name without the leading slash. */
 const HUB_COMMAND = 'quseit-skill-publish-to-hub'
@@ -134,6 +140,67 @@ function renderResult(result: PublishResult, committed: boolean): CommandResult 
   }
 }
 
+// ── /quseit-plugin-publish-to-hub ──────────────────────────────────────────
+
+const PLUGIN_HUB_COMMAND = 'quseit-plugin-publish-to-hub'
+const PLUGIN_HUB_HINT = '<dir> [--category=<key>] [--yes]'
+
+interface PluginHubArgs {
+  dir?: string
+  category?: string
+  yes: boolean
+  error?: string
+}
+
+function parsePluginHubArgs(raw: string): PluginHubArgs {
+  const args: PluginHubArgs = { yes: false }
+  for (const token of raw.trim().split(/\s+/u).filter(token => token !== '')) {
+    if (token === '--yes') { args.yes = true; continue }
+    if (token.startsWith('--category=')) {
+      const value = token.slice('--category='.length)
+      if (value === '') return { ...args, error: '--category 需要一个值：--category=<key>。' }
+      args.category = value
+      continue
+    }
+    if (token.startsWith('--')) {
+      return { ...args, error: `未知选项 "${token}"。可用：${PLUGIN_HUB_HINT}` }
+    }
+    if (args.dir !== undefined) return { ...args, error: '一次只能发布一个插件目录。' }
+    args.dir = token
+  }
+  return args
+}
+
+function renderPluginPublishResult(
+  action: 'preview' | 'publish',
+  preview: StorePluginPreview,
+  published: StorePublishResult | undefined,
+  committed: boolean,
+): CommandResult {
+  const head = `  ${preview.manifest.name} → ${preview.manifest.slug} · v${preview.manifest.version} [${preview.manifest.pluginType}]`
+  if (!committed || published === undefined) {
+    return {
+      kind: 'success',
+      text: [
+        '插件发布预演（未上传）：',
+        head,
+        `  文件 ${String(preview.files.length)} 个 · ${String(preview.totalBytes)} 字节`
+          + `（压缩后 ${String(preview.zipBytes)}）· sha256 ${preview.sha256}`,
+        '确认无误后，在命令后追加 --yes 上传。',
+      ].join('\n'),
+    }
+  }
+  return {
+    kind: 'success',
+    text: [
+      '已上传插件到插件商店（等待审核）：',
+      head,
+      `  状态：${published.status} · sha256 ${published.sha256}`,
+      '审核通过后其他成员才能安装。',
+    ].join('\n'),
+  }
+}
+
 /**
  * Register `/quseit-skill-publish-to-hub` into the host command registry.
  * @param ctx - command registry plus skill discovery services.
@@ -141,7 +208,7 @@ function renderResult(result: PublishResult, committed: boolean): CommandResult 
  * @returns the disposer removing the command.
  */
 export function registerStoreCommands(ctx: StoreCommandContext, deps: StoreToolsDeps): () => void {
-  return ctx.commands.register({
+  const disposers = [ctx.commands.register({
     name: HUB_COMMAND,
     description: '发布本地技能到机构技能商店（上传后进入审核队列）',
     input: { hint: HUB_HINT },
@@ -176,5 +243,30 @@ export function registerStoreCommands(ctx: StoreCommandContext, deps: StoreTools
       )
       return renderResult(result, true)
     },
-  })
+  })]
+  if (deps.previewPlugin !== undefined && deps.publishPlugin !== undefined) {
+    disposers.push(ctx.commands.register({
+      name: PLUGIN_HUB_COMMAND,
+      description: '打包并发布本地插件到插件商店（DSH / QBUILDER；上传后进入审核队列）',
+      input: { hint: PLUGIN_HUB_HINT },
+      async handler({ rawInput, signal }) {
+        const args = parsePluginHubArgs(rawInput)
+        if (args.error !== undefined) return { kind: 'error', text: args.error }
+        if (args.dir === undefined) {
+          return { kind: 'error', text: `用法：/${PLUGIN_HUB_COMMAND} ${PLUGIN_HUB_HINT}` }
+        }
+        try {
+          const preview = await deps.previewPlugin!(args.dir)
+          if (!args.yes) return renderPluginPublishResult('preview', preview, undefined, false)
+          const published = await deps.publishPlugin!(args.dir, preview.sha256, args.category, signal)
+          return renderPluginPublishResult('publish', preview, published, true)
+        } catch (error) {
+          return { kind: 'error', text: `插件发布失败：${error instanceof Error && error.message !== '' ? error.message : '未知错误'}` }
+        }
+      },
+    }))
+  }
+  return () => {
+    for (const dispose of disposers) dispose()
+  }
 }

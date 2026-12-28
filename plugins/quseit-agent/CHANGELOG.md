@@ -2,6 +2,48 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.18] - 2026-12-28
+
+### Changed
+
+- 插件管理器展示名称与描述更新：承载行名称由「Quseit Agent」改为「QUSEIT 技能中心」，描述改为「QUSEIT 技能中心插件是一套完整的技能套件，由 QUSEIT 技能商店与技能工作室组成，帮助你便捷地构建和发布自己的技能与插件，支持发布至官方托管或私有部署的技能商店。技能工作室用法及技能商店使用方法，请访问 https://www.quseit.cn 查看。」；组件标题与描述中的 `Quseit` 统一为大写 `QUSEIT`（英文界面为 `QUSEIT Skill Center` / `QUSEIT Skill Store` / `QUSEIT Skill Studio`）。
+- 设置→技能商店页面的标题由「QUSEIT 技能中心」改为「QUSEIT 技能商店」（英文界面为 `QUSEIT Skill Store`）；页面说明文案改为「浏览组织技能/插件库，可在列表中直接安装或卸载技能/插件。如需官方托管或私有部署，请访问 https://www.quseit.cn。」。
+- 技能工作室内容区标题由「技能工作室」改为「QUSEIT 技能工作室」（英文界面为 `QUSEIT Skill Studio`），侧栏导航名称保持「技能工作室」；说明文案改为「描述你想创建的技能，认知编译器会追问几个关键问题，随后将 SKILL.md 写入你的技能库。使用详情请访问 https://www.quseit.cn。」。
+- 隐藏插件 Tab 下的「发布本地插件」组件（`localPluginPublish` 能力关闭）；本地插件改由对话中的 `/quseit-plugin-publish-to-hub` 命令或 `publish_plugin_to_store` 工具触发发布（既有能力，路由保留）。
+- 商店设置页中文导航标签由「Q智汇」改为「技能商店」。
+- 商店后端展示名称调整：`quseit` 显示为「官方托管」，`skillhub` 显示为「私有部署」（英文界面为 `Official hosted` / `Private deployment`）。
+- 选择「私有部署」时弹出私有部署地址输入框，提示文案为「请填写私有部署的 QUSEIT 技能商店 API 地址（需以 http:// 或 https:// 开头）。你可使用管理员账号登录私有部署的技能商店，在系统设置中查看该地址。」，必须填写以 `http://` 或 `https://` 开头的地址，非空且校验通过后才切换后端并保存；私有部署模式下设置页展示当前地址并提供「修改地址」。
+- `POST /api/skills/backend` 支持可选 `apiBaseUrl`（非空且为 http(s) URL 才接受），并在响应中返回当前生效地址、默认地址、是否覆盖以及两个后端的地址快照，供设置页回显；新增 `test/backend-address.test.mjs` 覆盖私有部署地址校验。
+
+## [0.2.17] - 2026-12-28
+
+### Changed
+
+- 兼容 DSH `0.4.0-rc.1`：`engines.dsh` 与全部 `@deepseek-ai/dsh-*` peer 区间放宽为 `>=0.2.1-rc.1 <0.5.0-0`；开发 catalog 对齐目标运行时（`@deepseek-ai/dsh-*` `^0.4.0-rc.1`、`@deepseek-ai/cordis` `4.3.0`、`@deepseek-ai/schemastery` `3.21.0`、`zod` `4.6.6`、`react`/`react-dom` `^19.3.1`、`@types/react` `~19.3.4`）。
+- 按 DSH `0.4.0` 升级指南迁移：客户端 `inject` 关联服务键由 `remote.pluginInventory` 改为 `remote:pluginInventory`（`src/client/index.ts`）；`MessageSourceMap` 类型增强由 `@deepseek-ai/dsh-llm` 迁至 `@deepseek-ai/dsh-llm/types`（`src/studio/chat.ts`）。0.3 的 `peer` 路由准入、0.4 的 `EventOptions`/`std:timer` 规则与客户端 `meta().stylesheets` 样式契约均逐项核对，本插件未使用 `timer`、`agentLoop`、workspace 等迁移点。
+- 核对 DSH `0.4.0-rc.1` 源码与类型：`dsh-package-manifest`、`dsh-client-ui-slots`、存储域等 0.4 类型下 `pnpm run check` 与 212 项测试通过；客户端产物保持 `meta().stylesheets`（7 个描述符）与自更新兜底样式标签。
+
+## [0.2.16] - 2026-12-27
+
+### Fixed
+
+- 修复在 DSH `0.3.0-rc.4` 桌面端安装或更新插件后客户端样式丢失的问题。根因：DSH `0.2.2-rc.2`（`client-module-metadata`）把样式安装从模块 factory 移交给 renderer，Modules 不再删除旧预设注入的 `<style data-plugin>`；本包的注入器按 `data-plugin-css` 幂等且从不更新已有标签，热替换后页面保留上一版 CSS 文本，一旦两次构建的 CSS Modules 类名哈希不同（哈希取自构建机上的绝对路径）或 CSS 有增删，新类名与新规则即失配。客户端 bundle 现在按 DSH 契约通过 `meta().stylesheets` 发布样式（renderer 负责安装、更新与移除，并支持 `__unstable_enable_client_isolation: style`），同时保留会自我更新的兜底标签供忽略 `meta` 的旧运行时使用，`meta()` 被调用时兜底标签即退场。`engines.dsh` 区间不变（`>=0.2.1-rc.1 <0.4.0-0`）。新增 `test/client-styles.test.mjs` 覆盖样式描述符、兜底标签更新与清理。
+
+## [0.2.15] - 2026-12-27
+
+### Added
+
+- 商店支持 Quseit 与 SkillHub 双后端（默认 `quseit`，可在设置页运行时切换）。新增独立 `store.skillHubBaseUrl`、SkillHub Cookie 会话、后端能力标记（免费/无 AgentSpace/无独立提审）及对应网络设置。
+- 插件商店：新增 DSH (`dsh.bundle` / `plugin.json`) 与 QBUILDER (`extension.json` / 扩展形态 `manifest.json`) 的识别、确定性打包、密钥扫描与安全解压；支持从当前后端安装/卸载插件，DSH 经 `pluginManager`、QBUILDER 经可选 `qbuilderExtensionInstaller` 适配器；新增 `store.pluginDir` 缓存目录、`plugins` 存储表与 v2（兼容 v1）存储域。
+- 本地插件发布：新增 `/api/skills/plugin-preview`、`plugin-publish`、`plugins`、`plugin-install`、`plugin-uninstall` 路由，设置页插件 Tab 的预览/发布区，对话工具 `plugin_market`、`publish_plugin_to_store`，以及 `/quseit-plugin-publish-to-hub <dir> [--category=<key>] [--yes]` 命令。
+- 新增插件打包/安装、SkillHub 后端、插件工具与命令的单元测试。
+
+### Changed
+
+- 技能商店设置页支持后端选择、技能/插件 Tab、插件类型显示与插件安装状态；SkillHub 模式下隐藏购买、AgentSpace、记住密码等不适用能力，注册链接按后端生成。
+- Quseit 上传客户端支持在 upload commit 中携带 `plugin_type`。
+- 商店网络设置、注册链接、数据与安全文档同步双后端、插件缓存与 SkillHub 会话说明。
+
 ## [0.2.14] - 2026-12-17
 
 ### Fixed

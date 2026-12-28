@@ -217,7 +217,7 @@ export class SaasClient {
    * abort error rather than a transport failure.
    * @returns the committed upload id.
    */
-  async upload(filename: string, zip: Uint8Array, sha256: string, signal?: AbortSignal): Promise<string> {
+  async upload(filename: string, zip: Uint8Array, sha256: string, signal?: AbortSignal, pluginType?: 'DSH' | 'QBUILDER'): Promise<string> {
     const ticket = await this.request<UploadTicket>('POST', '/api/v1/uploads/init', {
       filename,
       size: zip.byteLength,
@@ -240,7 +240,13 @@ export class SaasClient {
     if (!put.ok) {
       throw new SaasError(put.status, 'saas_upstream_error', `Archive upload failed with ${String(put.status)}.`)
     }
-    await this.request('POST', `/api/v1/uploads/${encodeURIComponent(ticket.upload_id)}/commit`, {}, true, signal)
+    await this.request(
+      'POST',
+      `/api/v1/uploads/${encodeURIComponent(ticket.upload_id)}/commit`,
+      pluginType === undefined ? {} : { plugin_type: pluginType },
+      true,
+      signal,
+    )
     return ticket.upload_id
   }
 

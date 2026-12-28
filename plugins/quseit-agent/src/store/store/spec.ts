@@ -41,6 +41,35 @@ export const networkSchema = z.object({
 
 export type NetworkSetting = z.infer<typeof networkSchema>
 
+export const backendSchema = z.enum(['quseit', 'skillhub'])
+
+export type BackendSetting = z.infer<typeof backendSchema>
+
+/** SkillHub keeps only the opaque session cookie host-side. */
+export const skillHubSessionSchema = z.object({
+  email: z.string(),
+  cookie: z.string(),
+  expiresAt: z.number().optional(),
+})
+
+export type SkillHubSessionRecord = z.infer<typeof skillHubSessionSchema>
+
+export const pluginInstallationSchema = z.object({
+  backend: z.enum(['quseit', 'skillhub']).default('quseit'),
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  version: z.string(),
+  pluginType: z.enum(['DSH', 'QBUILDER']),
+  packageName: z.string().optional(),
+  extensionId: z.string().optional(),
+  sha256: z.string(),
+  cachePath: z.string(),
+  installedAt: z.number(),
+})
+
+export type PluginInstallation = z.infer<typeof pluginInstallationSchema>
+
 export const skillStoreGlobalSchema = z.object({
   settings: z.record(z.string(), z.unknown()),
   account: accountSchema.optional(),
@@ -48,6 +77,10 @@ export const skillStoreGlobalSchema = z.object({
   network: networkSchema.optional(),
   /** Last email saved by "remember account and password"; absent when not remembered. */
   rememberedEmail: z.string().optional(),
+  /** Active store backend; absent on records written before dual-backend support. */
+  backend: backendSchema.optional(),
+  skillhubSession: skillHubSessionSchema.optional(),
+  skillhubNetwork: networkSchema.optional(),
 })
 
 /** Global value shape; the account record is optional until the first sign-in. */
@@ -62,7 +95,8 @@ export type LoginAttempt = z.infer<typeof loginAttemptSchema>
 
 export const skillStoreDomainSpec = defineDomain({
   name: 'skill_store',
-  version: 1,
+  version: 2,
+  compatibleVersions: [1],
   layout: 'per-record',
   global: {
     schema: skillStoreGlobalSchema,
@@ -72,5 +106,6 @@ export const skillStoreDomainSpec = defineDomain({
     installations: domainTable<string, Installation>(installationSchema),
     publishes: domainTable<string, PublishRecord>(publishSchema),
     login_attempts: domainTable<string, LoginAttempt>(loginAttemptSchema),
+    plugins: domainTable<string, PluginInstallation>(pluginInstallationSchema),
   },
 })

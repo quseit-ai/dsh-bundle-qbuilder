@@ -39,9 +39,9 @@ pnpm run pack:all     # 各插件 pnpm pack；tarball 落在各自插件目录�
 ## 上游版本纪律
 
 - `pnpm-workspace.yaml` 的 catalog 是全部依赖版本的唯一来源；插件 `dependencies` / `devDependencies` 一律写 `"catalog:"`。`peerDependencies` 是对运行时的契约，保持字面量区间，不进 catalog。
-- 当前 catalog 以 `0.2.2-alpha.3` 系列为开发基线（多数 `@deepseek-ai/dsh-*` 写作 `^0.2.2-alpha.3`，`@deepseek-ai/cordis` 为 `4.0.6-alpha.2`、`@deepseek-ai/schemastery` 为 `3.18.6-alpha.2`），`zod` 固定 `4.4.3`。`devDependencies` 的宿主类型必须与目标运行时同版；漂移会让 tsc 同时加载两份同名类型，`pnpm run check` 从秒级退化到分钟级。
+- 当前 catalog 以 `0.4.0-rc.1` 系列为开发基线（`@deepseek-ai/dsh-*` 写作 `^0.4.0-rc.1`，`@deepseek-ai/cordis` 为 `4.3.0`、`@deepseek-ai/schemastery` 为 `3.21.0`），`zod` 固定 `4.6.6`，`react` / `react-dom` 为 `^19.3.1`、`@types/react` 为 `~19.3.4`。`devDependencies` 的宿主类型必须与目标运行时同版；漂移会让 tsc 同时加载两份同名类型，`pnpm run check` 从秒级退化到分钟级（`zod` 还必须与 `@deepseek-ai/dsh-storage-domain` 依赖的版本一致，否则存储域 schema 类型不兼容）。
 - 升级运行时：只改根 `pnpm-workspace.yaml` 的 catalog → `pnpm install && pnpm run check` 确认仍秒级 → 在目标 DSH / Desktop 上重跑 e2e 与管理界面人工核对 → 同步更新各 `package.json` 的 `engines.dsh` 与 `peerDependencies` 区间并发布。
-- 当前声明范围：`engines.dsh` 与 dsh peers 为 `>=0.2.1-rc.1 <0.4.0-0`（自 `0.2.14`）。开发 catalog 仍以 0.2.2-alpha.3 系列提供类型，但运行时已兼容 DSH `0.3.0-rc.2`：0.3 的 WebServer 会先完成 exact 路由鉴权并把 `peer` 作为第三参数传给 handler，插件路由必须用 `src/shared/route-admission.ts` 的 `admitRoute(ctx, req, res, peer)`，仅在 0.2.x 没有 `peer` 时才调用旧 `ctx.connection.admit(req)`；0.3 下重复调用会抛 `cannot get property "connection.authentication" without inject`，表现为空响应 400。已在隔离的真实 `0.3.0-rc.2` 宿主验证商店/AgentSpace/工作室路由准入及未认证 401；登录、安装、编译完整 e2e 仍需在目标环境人工核对。`engines.dsh` 是显式契约，改它前先有对应运行时的实测结果。
+- 当前声明范围：`engines.dsh` 与 dsh peers 为 `>=0.2.1-rc.1 <0.5.0-0`（自 `0.2.17`；`0.2.14`–`0.2.16` 为 `<0.4.0-0`）。开发 catalog 已对齐 DSH `0.4.0-rc.1`，运行时兼容 0.2.x–0.4.x：0.3 的 WebServer 会先完成 exact 路由鉴权并把 `peer` 作为第三参数传给 handler，插件路由必须用 `src/shared/route-admission.ts` 的 `admitRoute(ctx, req, res, peer)`，仅在 0.2.x 没有 `peer` 时才调用旧 `ctx.connection.admit(req)`（0.3 下重复调用会抛 `cannot get property "connection.authentication" without inject`，表现为空响应 400）；0.4 起 Cordis 关联服务键用 `:`（客户端 `inject` 用 `remote:pluginInventory`，属性访问仍写 `ctx.remote.pluginInventory`）、`ctx.on` / `ctx.once` 第三参数为 `EventOptions`、timer 服务为 `std:timer`、LLM 类型增强写在 `@deepseek-ai/dsh-llm/types`。已在隔离的真实 `0.3.0-rc.2` 宿主验证路由准入；`0.4.0-rc.1` 已按其包类型与源码核对并通过 `pnpm run check` / `test`，登录、安装、编译完整 e2e 与桌面端界面仍需在目标环境人工核对。`engines.dsh` 是显式契约，改它前先有对应运行时的实测结果。
 - DSH 在 `engines.dsh` 缺省时才逐个检查 `@deepseek-ai/dsh*` peers；声明 `engines.dsh` 后以它为准，因此两者要保持一致。
 
 ## 本地验证与 e2e
@@ -69,6 +69,7 @@ e2e 覆盖宿主与 HTTP 行为（SSE、路由、发布/安装等）；浏览器
 - 基线：上游 tag `dsh-v0.2.2-alpha.3`，commit `05b1cae8db6e674c5685101494d4eec24652424a`（2026-11-04 vendor）。
 - **7 个文件映射**：`tsdown.client.ts` ← `packages/client/tsdown.client.ts`；`modules/src/assets.ts` ← `packages/client/modules/src/assets.ts`；`modules/src/client/manifest.ts` ← `packages/client/modules/src/client/manifest.ts`（仅摘取 `optionalStringArray` 的 22 行）；`scripts/{bundle-input-isolation,client-build-environment,experimental-package-policy}.ts` ← 上游 `scripts/` 同名文件；`web/src/platform.ts` ← `packages/client/web/src/platform.ts`。
 - **与该 tag 的已知差异**（由校验脚本记录，不隐瞒为"原样副本"）：5 个文件逐字节相同；`tsdown.client.ts` 改了导入相对路径与头部注释，且相对该 tag 少了 `INLINE_SAFE` 中的 `util-time`、`dsh-commands/builtin` 两项，也少了中间 bundle 的 `process.env.NODE_ENV` define；`manifest.ts` 是摘取而非整文件。这些差异先按原样保留，是否补齐或重新同步需对照上游变更与目标运行时验证后再决定。上游许可证全文随附在 `tools/client-bundle/LICENSE`，第三方清单见仓库根 `THIRD_PARTY_NOTICES.md`。
+- **本仓库追加的本地差异**：`tsdown.client.ts` 的 banner、footer 与两个样式加载器改为委托同目录的 `client-styles.ts`（仓库原创，不在 `files` 映射里）。原因是 DSH `0.2.2-rc.2` 的 `client-module-metadata` 变更把样式安装移交给 renderer（读 `meta().stylesheets`），且 Modules 不再删除旧预设注入的 `<style data-plugin>`；`client-styles.ts` 按该契约发布样式描述符，并为忽略 `meta` 的旧运行时保留会自我更新的兜底标签。重新同步上游预设时，若上游已自带该契约，删除委托并还原这三处接线。
 
 校验命令：
 
