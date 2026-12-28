@@ -12,16 +12,17 @@
     "upstreamSha256 is the blob at baseline.commit; localSha256 is the vendored file in this repository at hashesRecordedOn.",
     "status identical: byte-identical to upstream. modified: same file with local deltas listed below. excerpt: only part of the upstream module is copied.",
     "Upstream master was already at package version 0.2.3-alpha.3 on 2026-12-17. This copy was NOT auto-synced; run verify.mjs --upstream <checkout> to inspect drift before upgrading.",
-    "See docs/development.md (section on the vendored client preset) for the resync procedure."
+    "See docs/development.md (section on the vendored client preset) for the resync procedure.",
+    "client-styles.ts is repository-original, not vendored: it carries the stylesheet registration half this copy predates (DSH 0.2.2-rc.2 client-module-metadata) and is therefore absent from files."
   ],
   "files": [
     {
       "local": "tsdown.client.ts",
       "upstream": "packages/client/tsdown.client.ts",
       "status": "modified",
-      "localSha256": "c54b43faf5a4d65df4109fb5c2cd936323ae00334f3e6dee911b9f4d1fcc82a3",
+      "localSha256": "6cfb63be38508b4192c878796a6f4365083384fcb54908fcdf828522f3c0ec25",
       "upstreamSha256": "e0c559f871fc10541cb7d35691c40c252f8fca77ae75f0d5b721e57aebd5460f",
-      "notes": "Provenance header comment added and relative imports rewritten (../../scripts/* -> ./scripts/*, matching the vendored layout). Relative to the tag, INLINE_SAFE omits util-time and dsh-commands/builtin, and the intermediate bundle's process.env.NODE_ENV define is absent. The reason for those two omissions is not recorded; kept as vendored pending an upstream review."
+      "notes": "Provenance header comment added and relative imports rewritten (../../scripts/* -> ./scripts/*, matching the vendored layout). Relative to the tag, INLINE_SAFE omits util-time and dsh-commands/builtin, and the intermediate bundle's process.env.NODE_ENV define is absent. The reason for those two omissions is not recorded; kept as vendored pending an upstream review. Local delta beyond the recorded baseline: the banner, the footer, and the two stylesheet loaders delegate to ./client-styles.ts, which publishes DSH 0.2.2-rc.2 module metadata (meta().stylesheets) and keeps a self-updating fallback style tag for runtimes that ignore meta."
     },
     {
       "local": "modules/src/assets.ts",

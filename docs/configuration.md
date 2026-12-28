@@ -42,17 +42,22 @@
 
 | 键 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `store.apiBaseUrl` | string | `https://api.quseit.cn` | 技能商店与平台账号接口的默认源站；运行时网络覆盖优先于它 |
+| `store.backend` | string | `quseit` | 默认商店后端：`quseit` 或 `skillhub`；设置页可运行时切换并记入存储域 |
+| `store.apiBaseUrl` | string | `https://api.quseit.cn` | Quseit 后端与平台账号接口的默认源站；运行时网络覆盖优先于它 |
+| `store.skillHubBaseUrl` | string | `http://127.0.0.1:8000` | SkillHub 后端的默认源站，与 Quseit 网络覆盖相互隔离 |
 | `store.orgCode` | string | `QUSEIT66` | 随每次请求发送的组织码 |
 | `store.tokenRef` | string | `QUSEIT_SAAS_TOKEN` | 宿主凭据库中保存 bearer token 的引用名；智空间读取同一引用 |
 | `store.rememberRef` | string | `QUSEIT_SAAS_PASSWORD` | 宿主凭据库中保存「记住账号和密码」密码的引用名 |
 | `store.storeDir` | string | `$DSH_HOME/store-skills` | 从商店安装的技能根目录，以 `0700` 创建；每个技能落 `<storeDir>/<slug>/` |
+| `store.pluginDir` | string | `$DSH_HOME/store-plugins` | 从商店安装的插件缓存根目录，以 `0700` 创建；每个插件落 `<pluginDir>/<backend>/<slug>/<version>/<id>/` |
 | `store.timeoutMs` | 正整数 | `15000` | 单次平台请求超时（毫秒） |
 | `store.maxBodyBytes` | 正整数 | `65536` | 商店路由接受的 JSON 请求体上限（字节） |
 | `store.loginRateLimitWindowMs` | 正整数 | `60000` | 失败登录计数窗口（毫秒） |
 | `store.loginRateLimitMaxAttempts` | 正整数 | `10` | 每个远端地址在窗口内允许的失败登录次数，超出返回限流错误；只有平台明确拒绝才计失败 |
 
-**运行时网络覆盖**：登录弹窗的设置入口（齿轮）读写 `/api/skills/network`。保存的 `apiBaseUrl` 规范化为 `http(s)` 源站、去掉尾部斜杠，存于 `skill_store` 存储域的 global `network.apiBaseUrl`；留空恢复配置默认值。覆盖生效时商店每次请求读取最新值，AgentSpace 在商店行已挂载时复用该客户端；单独挂载 AgentSpace 时用它自己的配置。**修改为不同地址会清除旧账号会话与已记住的凭据**；地址未变则保留。
+**运行时网络覆盖**：登录弹窗的设置入口（齿轮）读写 `/api/skills/network`，作用于当前商店后端。Quseit 的 `apiBaseUrl` 规范化为 `http(s)` 源站、去掉尾部斜杠，存于 `skill_store` 存储域的 global `network.apiBaseUrl`；SkillHub 使用独立的 `skillhubNetwork.apiBaseUrl`，默认 `store.skillHubBaseUrl`；留空恢复配置默认值。**修改为不同地址会清除该后端旧账号会话**（Quseit 还会清除记住的凭据）；地址未变则保留。商店设置页顶部可切换 `store.backend`，切换写入 global `backend`，各后端会话互不影响。
+
+**插件商店与本地发布**：设置页提供技能/插件两个 Tab，支持从当前后端安装/卸载 DSH 与 QBUILDER 插件，以及预览并发布本地插件目录（自动识别 `extension.json` / 扩展形态 `manifest.json` / `package.json` 的 `dsh.bundle` / `plugin.json`）。DSH 插件经宿主可选服务 `pluginManager.installBundle/removeBundle` 安装/卸载；QBUILDER 插件需要宿主注入可选适配器服务 `qbuilderExtensionInstaller`（`install({directory, extensionId, manifest})` / `remove({extensionId})`），缺失时返回结构化错误，不直接写 QBuilder 状态目录。对话工具新增 `plugin_market` 与 `publish_plugin_to_store`，斜杠命令新增 `/quseit-plugin-publish-to-hub <dir> [--category=<key>] [--yes]`；技能商店仍保留既有工具与命令。
 
 ### `agentSpace`
 

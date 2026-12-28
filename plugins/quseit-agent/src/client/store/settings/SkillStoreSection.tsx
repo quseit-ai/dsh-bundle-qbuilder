@@ -11,6 +11,48 @@ export interface InstallationView {
   installedAt: number
 }
 
+export type BackendId = 'quseit' | 'skillhub'
+
+export interface StoreCapabilities {
+  backend: BackendId
+  pricing: boolean
+  agentSpace: boolean
+  submitReview: boolean
+  pluginPublish: boolean
+  localPluginPublish: boolean
+  pluginInstall: boolean
+}
+
+export interface BackendView {
+  backend: BackendId
+  capabilities: StoreCapabilities
+}
+
+export interface PluginInstallationView {
+  backend: BackendId
+  id: string
+  slug: string
+  name: string
+  version: string
+  pluginType: string
+  sha256: string
+  installedAt: number
+}
+
+export interface PluginPreviewView {
+  manifest: {
+    name: string
+    slug: string
+    version: string
+    description: string
+    pluginType: 'DSH' | 'QBUILDER'
+  }
+  files: string[]
+  sha256: string
+  totalBytes: number
+  zipBytes: number
+}
+
 export interface AccountView {
   linked: boolean
   email: string | null
@@ -57,6 +99,29 @@ export interface SkillStoreStrings {
   networkUnavailable: string
   agentSpace: string
   agentSpaceHint: string
+  backendLabel: string
+  backendQuseit: string
+  backendSkillhub: string
+  tabSkills: string
+  tabPlugins: string
+  pluginSearch: string
+  pluginEmpty: string
+  pluginType: string
+  pluginInstalledDone: string
+  pluginUninstalledDone: string
+  pluginRestartRequired: string
+  pluginInstallUnavailable: string
+  localPluginTitle: string
+  localPluginHint: string
+  localPluginDir: string
+  localPluginCategory: string
+  localPluginCategoryHint: string
+  preview: string
+  publishing: string
+  publish: string
+  publishDone: string
+  previewDone: string
+  previewRequired: string
 }
 
 /** The platform origin the store talks to, as reported by the Host. */
@@ -72,10 +137,17 @@ export interface SkillStoreInjected {
   logout(): Promise<unknown>
   agentSpaceEnabled(): Promise<boolean>
   openAgentSpace(): Promise<void>
-  library(): Promise<unknown>
+  backend(): Promise<BackendView>
+  setBackend(backend: BackendId): Promise<BackendView>
+  library(kind?: 'SKILL' | 'PLUGIN'): Promise<unknown>
   installed(): Promise<{ skills: InstallationView[] }>
   install(id: string, version: string): Promise<unknown>
   uninstall(slug: string): Promise<unknown>
+  pluginPreview(dir: string): Promise<PluginPreviewView>
+  pluginPublish(dir: string, previewHash: string, category?: string): Promise<unknown>
+  plugins(): Promise<{ plugins: PluginInstallationView[] }>
+  pluginInstall(id: string, version: string): Promise<unknown>
+  pluginUninstall(slug: string): Promise<unknown>
   /** Read the platform origin the store currently signs in against. */
   network(): Promise<NetworkView>
   /** Retarget the store; an empty address restores the configured default. */
@@ -99,6 +171,20 @@ interface LibraryEntry {
 
 interface Row extends LibraryEntry {
   installed?: InstallationView
+}
+
+interface PluginEntry {
+  id: string
+  slug: string
+  name: string
+  description: string
+  version: string
+  pluginType: string
+  purchased: boolean
+}
+
+interface PluginRow extends PluginEntry {
+  installed?: PluginInstallationView
 }
 
 interface Message {
@@ -144,15 +230,29 @@ function latestVersion(entry: Record<string, unknown>): string {
   return text(last, 'version')
 }
 
-function toLibrary(value: unknown): LibraryEntry[] {
+function toLibrary(value: unknown, pricing = true): LibraryEntry[] {
   return asList(value)
     .map(entry => ({
       id: text(entry, 'id'),
-      slug: text(entry, 'slug'),
+      slug: text(entry, 'slug') || text(entry, 'name'),
       name: text(entry, 'name') || text(entry, 'slug'),
       description: text(entry, 'description'),
       version: text(entry, 'version') || latestVersion(entry),
-      purchased: entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
+      purchased: !pricing || entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
+    }))
+    .filter(entry => entry.slug !== '')
+}
+
+function toPlugins(value: unknown, pricing: boolean): PluginEntry[] {
+  return asList(value)
+    .map(entry => ({
+      id: text(entry, 'id'),
+      slug: text(entry, 'slug') || text(entry, 'name'),
+      name: text(entry, 'name') || text(entry, 'slug'),
+      description: text(entry, 'description'),
+      version: text(entry, 'version') || latestVersion(entry),
+      pluginType: text(entry, 'plugin_type').toUpperCase() || text(entry, 'pluginType').toUpperCase(),
+      purchased: !pricing || entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
     }))
     .filter(entry => entry.slug !== '')
 }
@@ -180,9 +280,43 @@ function toRows(library: readonly LibraryEntry[], installed: readonly Installati
   return [...rows, ...installedOnly]
 }
 
+function toPluginRows(
+  library: readonly PluginEntry[],
+  installed: readonly PluginInstallationView[],
+  backend: BackendId,
+): PluginRow[] {
+  const active = installed.filter(entry => entry.backend === backend)
+  const installedBySlug = new Map(active.map(entry => [entry.slug, entry]))
+  const installedByName = new Map(active.map(entry => [entry.name, entry]))
+  const installedById = new Map(active.map(entry => [entry.id, entry]))
+  const rows: PluginRow[] = library.map((entry) => {
+    const match = installedBySlug.get(entry.slug) ?? installedByName.get(entry.name) ?? installedById.get(entry.id)
+    return match === undefined ? entry : { ...entry, installed: match }
+  })
+  const known = new Set(library.flatMap(entry => [entry.slug, entry.name, entry.id]))
+  const installedOnly = active
+    .filter(entry => !known.has(entry.slug) && !known.has(entry.name) && !known.has(entry.id))
+    .sort((left, right) => left.slug.localeCompare(right.slug))
+    .map(entry => ({
+      id: entry.id,
+      slug: entry.slug,
+      name: entry.name || entry.slug,
+      description: '',
+      version: entry.version,
+      pluginType: entry.pluginType,
+      purchased: true,
+      installed: entry,
+    }))
+  return [...rows, ...installedOnly]
+}
+
 /** Case-insensitive substring match across the fields a row shows. */
 function matches(row: Row, needle: string): boolean {
   return [row.name, row.slug, row.description].some(part => part.toLowerCase().includes(needle))
+}
+
+function matchesPlugin(row: PluginRow, needle: string): boolean {
+  return [row.name, row.slug, row.description, row.pluginType].some(part => part.toLowerCase().includes(needle))
 }
 
 function failure(error: unknown, fallback: string): Message {
@@ -206,11 +340,23 @@ function isUnauthorized(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 401
 }
 
-/** The registration entry is the platform's own origin with the register redirect. */
-function registerUrl(apiBaseUrl: string): string {
+/** The registration entry is the active backend's own origin. */
+function registerUrl(apiBaseUrl: string, backend: BackendId): string {
   if (apiBaseUrl === '') return ''
-  const separator = apiBaseUrl.includes('?') ? '&' : '?'
-  return `${apiBaseUrl}${separator}redirect=register`
+  const base = apiBaseUrl.replace(/\/+$/u, '')
+  if (backend === 'skillhub') return `${base}/register`
+  const separator = base.includes('?') ? '&' : '?'
+  return `${base}${separator}redirect=register`
+}
+
+const DEFAULT_CAPABILITIES: StoreCapabilities = {
+  backend: 'quseit',
+  pricing: true,
+  agentSpace: true,
+  submitReview: true,
+  pluginPublish: true,
+  localPluginPublish: true,
+  pluginInstall: true,
 }
 
 /**
@@ -224,9 +370,23 @@ function registerUrl(apiBaseUrl: string): string {
 export function SkillStoreSection(props: StoreProps) {
   const {
     strings, account, login, logout, agentSpaceEnabled, openAgentSpace,
-    library, installed, install, uninstall, network, setNetwork, remembered, saveRemembered,
+    backend: loadBackend, setBackend, library, installed, install, uninstall,
+    pluginPreview, pluginPublish, plugins, pluginInstall, pluginUninstall,
+    network, setNetwork, remembered, saveRemembered,
   } = props
   const [auth, setAuth] = useState<AuthState>({ phase: 'checking' })
+  const [backendId, setBackendId] = useState<BackendId>('quseit')
+  const [capabilities, setCapabilities] = useState<StoreCapabilities>(DEFAULT_CAPABILITIES)
+  const [tab, setTab] = useState<'skills' | 'plugins'>('skills')
+  const [pluginCatalog, setPluginCatalog] = useState<PluginEntry[] | undefined>(undefined)
+  const [installedPlugins, setInstalledPlugins] = useState<PluginInstallationView[]>([])
+  const [pluginQuery, setPluginQuery] = useState('')
+  const [pluginDir, setPluginDir] = useState('')
+  const [pluginCategory, setPluginCategory] = useState('')
+  const [pluginPreviewResult, setPluginPreviewResult] = useState<PluginPreviewView | undefined>(undefined)
+  const [previewedDir, setPreviewedDir] = useState('')
+  const [pluginMessage, setPluginMessage] = useState<Message | undefined>(undefined)
+  const [pluginPublishing, setPluginPublishing] = useState(false)
   const [agentSpace, setAgentSpace] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const [networkOpen, setNetworkOpen] = useState(false)
@@ -254,6 +414,8 @@ export function SkillStoreSection(props: StoreProps) {
     setAuth({ phase: 'signed-out', notice: strings.sessionExpired })
     setCatalog(undefined)
     setInstalledList([])
+    setPluginCatalog(undefined)
+    setInstalledPlugins([])
     setAgentSpace(false)
   }, [strings])
 
@@ -261,9 +423,17 @@ export function SkillStoreSection(props: StoreProps) {
     setBusy(true)
     setMessage(undefined)
     try {
-      const [libraryResult, installedResult] = await Promise.all([library(), installed()])
-      setCatalog(toLibrary(libraryResult))
+      const pricing = capabilities.pricing
+      const [libraryResult, installedResult, pluginResult, pluginInstalledResult] = await Promise.all([
+        library('SKILL'),
+        installed(),
+        library('PLUGIN'),
+        plugins(),
+      ])
+      setCatalog(toLibrary(libraryResult, pricing))
       setInstalledList(installedResult.skills)
+      setPluginCatalog(toPlugins(pluginResult, pricing))
+      setInstalledPlugins(pluginInstalledResult.plugins)
     } catch (error) {
       if (isUnauthorized(error)) {
         expire()
@@ -273,23 +443,34 @@ export function SkillStoreSection(props: StoreProps) {
     } finally {
       setBusy(false)
     }
-  }, [library, installed, strings, expire])
+  }, [library, installed, plugins, capabilities.pricing, strings, expire])
 
-  // Detect the linked platform account once per section mount; the host keeps
-  // the tokens, so only its answer decides which face to show.
-  useEffect(() => {
-    let live = true
-    void account().then((current) => {
-      if (!live) return
+  const refreshAccount = useCallback(async (): Promise<void> => {
+    setAuth({ phase: 'checking' })
+    try {
+      const current = await account()
       setAuth(current.linked
         ? { phase: 'signed-in', email: current.email ?? '' }
         : { phase: 'signed-out' })
-    }, (error: unknown) => {
-      if (!live) return
+    } catch (error) {
       setAuth({ phase: 'signed-out', notice: failure(error, strings.failed).text })
+    }
+  }, [account, strings])
+
+  // Load the active backend capabilities first; the account probe follows the
+  // same backend that the Host is about to call.
+  useEffect(() => {
+    let live = true
+    void loadBackend().then((view) => {
+      if (!live) return
+      setBackendId(view.backend)
+      setCapabilities(view.capabilities)
+      void refreshAccount()
+    }, () => {
+      if (live) void refreshAccount()
     })
     return () => { live = false }
-  }, [account, strings])
+  }, [loadBackend, refreshAccount])
 
   // A completed sign-in is the only moment the library and the organization's
   // AgentSpace entitlement are worth asking for.
@@ -297,13 +478,17 @@ export function SkillStoreSection(props: StoreProps) {
     if (auth.phase !== 'signed-in') return
     void load()
     let live = true
-    void agentSpaceEnabled().then((enabled) => {
-      if (live) setAgentSpace(enabled)
-    }, () => {
-      if (live) setAgentSpace(false)
-    })
+    if (capabilities.agentSpace) {
+      void agentSpaceEnabled().then((enabled) => {
+        if (live) setAgentSpace(enabled)
+      }, () => {
+        if (live) setAgentSpace(false)
+      })
+    } else {
+      setAgentSpace(false)
+    }
     return () => { live = false }
-  }, [auth, load, agentSpaceEnabled])
+  }, [auth, load, agentSpaceEnabled, capabilities.agentSpace])
 
   // Prefill from the Host before showing the form, so a remembered account
   // never flashes empty first. A missing route only costs the convenience.
@@ -311,7 +496,10 @@ export function SkillStoreSection(props: StoreProps) {
     setLoginError(undefined)
     // The registration link follows the origin the store actually signs in
     // against, runtime override included.
-    const [saved, current] = await Promise.allSettled([remembered(), network()])
+    const [saved, current] = await Promise.allSettled([
+      capabilities.backend === 'quseit' ? remembered() : Promise.resolve({ email: '', password: '' }),
+      network(),
+    ])
     if (saved.status === 'fulfilled') {
       setEmail(saved.value.email)
       setPassword(saved.value.password)
@@ -319,7 +507,7 @@ export function SkillStoreSection(props: StoreProps) {
     } else {
       setRemember(false)
     }
-    setSignUpHref(current.status === 'fulfilled' ? registerUrl(current.value.apiBaseUrl) : '')
+    setSignUpHref(current.status === 'fulfilled' ? registerUrl(current.value.apiBaseUrl, capabilities.backend) : '')
     setLoginOpen(true)
   }
 
@@ -339,10 +527,12 @@ export function SkillStoreSection(props: StoreProps) {
     try {
       await login(address, password)
       // Remembering is a convenience; a failed save must not fail the sign-in.
-      try {
-        await saveRemembered(remember, address, password)
-      } catch {
-        // The session is already established; the checkbox keeps its value.
+      if (capabilities.backend === 'quseit') {
+        try {
+          await saveRemembered(remember, address, password)
+        } catch {
+          // The session is already established; the checkbox keeps its value.
+        }
       }
       setAuth({ phase: 'signed-in', email: address })
       setLoginOpen(false)
@@ -390,7 +580,7 @@ export function SkillStoreSection(props: StoreProps) {
       setNetworkDefault(view.defaultApiBaseUrl)
       // The login dialog may still be open behind this one; its sign-up link
       // must follow the origin that was just saved.
-      setSignUpHref(registerUrl(view.apiBaseUrl))
+      setSignUpHref(registerUrl(view.apiBaseUrl, capabilities.backend))
       setNetworkOpen(false)
     } catch (error) {
       setNetworkError(networkFailure(error, strings))
@@ -411,8 +601,36 @@ export function SkillStoreSection(props: StoreProps) {
       setAuth({ phase: 'signed-out' })
       setCatalog(undefined)
       setInstalledList([])
+      setPluginCatalog(undefined)
+      setInstalledPlugins([])
       setAgentSpace(false)
       setQuery('')
+      setPluginQuery('')
+    }
+  }
+
+  const switchBackend = async (next: BackendId): Promise<void> => {
+    if (next === backendId) return
+    setBusy(true)
+    setMessage(undefined)
+    setPluginMessage(undefined)
+    try {
+      const view = await setBackend(next)
+      setBackendId(view.backend)
+      setCapabilities(view.capabilities)
+      setCatalog(undefined)
+      setInstalledList([])
+      setPluginCatalog(undefined)
+      setInstalledPlugins([])
+      setAgentSpace(false)
+      setTab('skills')
+      setPluginPreviewResult(undefined)
+      setPreviewedDir('')
+      await refreshAccount()
+    } catch (error) {
+      setMessage(failure(error, strings.failed))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -468,11 +686,99 @@ export function SkillStoreSection(props: StoreProps) {
     }
   }
 
+  const installPluginRow = async (row: PluginRow): Promise<void> => {
+    setBusy(true)
+    setPluginMessage(undefined)
+    try {
+      const result = await pluginInstall(row.id, row.version)
+      await load()
+      const record = asRecord(result)
+      setPluginMessage({
+        text: record.restartRequired === true ? strings.pluginRestartRequired : strings.pluginInstalledDone,
+        tone: 'success',
+      })
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        expire()
+        return
+      }
+      setPluginMessage(failure(error, strings.failed))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const uninstallPluginRow = async (slug: string): Promise<void> => {
+    setBusy(true)
+    setPluginMessage(undefined)
+    try {
+      await pluginUninstall(slug)
+      await load()
+      setPluginMessage({ text: strings.pluginUninstalledDone, tone: 'success' })
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        expire()
+        return
+      }
+      setPluginMessage(failure(error, strings.failed))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const previewLocalPlugin = async (): Promise<void> => {
+    const dir = pluginDir.trim()
+    if (dir === '') return
+    setBusy(true)
+    setPluginMessage(undefined)
+    try {
+      const preview = await pluginPreview(dir)
+      setPluginPreviewResult(preview)
+      setPreviewedDir(dir)
+      setPluginMessage({ text: strings.previewDone, tone: 'success' })
+    } catch (error) {
+      setPluginMessage(failure(error, strings.failed))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const publishLocalPlugin = async (): Promise<void> => {
+    const dir = pluginDir.trim()
+    if (dir === '' || pluginPreviewResult === undefined || previewedDir !== dir) {
+      setPluginMessage({ text: strings.previewRequired, tone: 'error' })
+      return
+    }
+    setBusy(true)
+    setPluginPublishing(true)
+    setPluginMessage(undefined)
+    try {
+      const result = await pluginPublish(dir, pluginPreviewResult.sha256, pluginCategory.trim())
+      const record = asRecord(result)
+      const status = text(record, 'status')
+      setPluginPreviewResult(undefined)
+      setPreviewedDir('')
+      setPluginMessage({
+        text: status === '' ? strings.publishDone : `${strings.publishDone} (${status})`,
+        tone: 'success',
+      })
+    } catch (error) {
+      setPluginMessage(failure(error, strings.failed))
+    } finally {
+      setBusy(false)
+      setPluginPublishing(false)
+    }
+  }
+
   const rows = toRows(catalog ?? [], installedList)
   const needle = query.trim().toLowerCase()
   // Filtering stays client-side: the library is one page of the catalog, so
   // the search narrows what was loaded rather than querying the platform.
   const visible = needle === '' ? rows : rows.filter(row => matches(row, needle))
+  const pluginRows = toPluginRows(pluginCatalog ?? [], installedPlugins, backendId)
+  const pluginNeedle = pluginQuery.trim().toLowerCase()
+  const visiblePlugins = pluginNeedle === '' ? pluginRows : pluginRows.filter(row => matchesPlugin(row, pluginNeedle))
+  const previewFresh = pluginPreviewResult !== undefined && previewedDir === pluginDir.trim()
 
   return (
     <section className={css.section} aria-label={strings.title}>
@@ -481,13 +787,22 @@ export function SkillStoreSection(props: StoreProps) {
           <h2 className={css.title}>{strings.title}</h2>
           <p className={css.intro}>{strings.intro}</p>
         </div>
-        {auth.phase === 'signed-in' && agentSpace
+        {auth.phase === 'signed-in' && agentSpace && capabilities.agentSpace
           ? (
             <button className={css.secondaryButton} type="button" disabled={busy}
               title={strings.agentSpaceHint}
               onClick={() => { void openAgentSpacePage() }}>{strings.agentSpace}</button>
           )
           : null}
+      </div>
+
+      <div className={css.backendBar}>
+        <label className={css.backendLabel} htmlFor="dshx-store-backend">{strings.backendLabel}</label>
+        <select id="dshx-store-backend" className={css.backendSelect} value={backendId} disabled={busy}
+          onChange={(event) => { void switchBackend(event.target.value === 'skillhub' ? 'skillhub' : 'quseit') }}>
+          <option value="quseit">{strings.backendQuseit}</option>
+          <option value="skillhub">{strings.backendSkillhub}</option>
+        </select>
       </div>
 
       {auth.phase === 'checking' ? <p className={css.empty}>{strings.working}</p> : null}
@@ -515,63 +830,190 @@ export function SkillStoreSection(props: StoreProps) {
                 onClick={() => { void signOut() }}>{strings.signOut}</button>
             </div>
 
-            <div className={css.listBar}>
-              <input className={css.search} type="search" value={query}
-                placeholder={strings.search} aria-label={strings.search}
-                disabled={catalog === undefined}
-                onChange={event => setQuery(event.target.value)} />
-              <button className={css.secondaryButton} type="button" disabled={busy}
-                onClick={() => { void load() }}>{strings.refresh}</button>
+            <div className={css.tabs} role="tablist" aria-label={strings.title}>
+              <button type="button" role="tab" aria-selected={tab === 'skills'}
+                className={tab === 'skills' ? `${css.tab} ${css.tabActive}` : css.tab}
+                onClick={() => setTab('skills')}>{strings.tabSkills}</button>
+              <button type="button" role="tab" aria-selected={tab === 'plugins'}
+                className={tab === 'plugins' ? `${css.tab} ${css.tabActive}` : css.tab}
+                onClick={() => setTab('plugins')}>{strings.tabPlugins}</button>
             </div>
 
-            {catalog === undefined
-              ? (message === undefined ? <p className={css.empty}>{strings.working}</p> : null)
-              : visible.length === 0
-                ? <p className={css.empty}>{needle === '' ? strings.empty : strings.noMatches}</p>
-                : (
-                  <ul className={css.rows}>
-                    {visible.map((row) => {
-                      const badge = row.installed === undefined
-                        ? (row.purchased ? null : strings.purchaseRequired)
-                        : strings.badgeInstalled
-                      const installable = row.purchased && row.id !== '' && row.version !== ''
-                      return (
-                        <li key={row.slug} className={css.rowCard}>
-                          <div className={css.rowIdentity}>
-                            <div className={css.rowHead}>
-                              <span className={css.rowName}>{row.name}</span>
-                              {row.version === '' ? null : <span className={css.rowVersion}>{row.version}</span>}
-                              {badge === null
-                                ? null
-                                : <span className={`${css.badge} ${row.installed === undefined ? '' : css.badgeInstalled}`}>{badge}</span>}
-                            </div>
-                            {row.description === '' ? null : <p className={css.rowDescription}>{row.description}</p>}
-                          </div>
-                          <div className={css.rowActions}>
-                            {row.installed === undefined
-                              ? (
-                                <button className={primaryButtonClass} type="button"
-                                  disabled={busy || !installable}
-                                  onClick={() => { void installRow(row) }}>{strings.install}</button>
-                              )
-                              : (
-                                <button className={rowButtonClass} type="button" disabled={busy}
-                                  onClick={() => { void uninstallRow(row.slug) }}>{strings.uninstall}</button>
-                              )}
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
+            {tab === 'skills'
+              ? (
+                <>
+                  <div className={css.listBar}>
+                    <input className={css.search} type="search" value={query}
+                      placeholder={strings.search} aria-label={strings.search}
+                      disabled={catalog === undefined}
+                      onChange={event => setQuery(event.target.value)} />
+                    <button className={css.secondaryButton} type="button" disabled={busy}
+                      onClick={() => { void load() }}>{strings.refresh}</button>
+                  </div>
 
-            {message === undefined
-              ? null
+                  {catalog === undefined
+                    ? (message === undefined ? <p className={css.empty}>{strings.working}</p> : null)
+                    : visible.length === 0
+                      ? <p className={css.empty}>{needle === '' ? strings.empty : strings.noMatches}</p>
+                      : (
+                        <ul className={css.rows}>
+                          {visible.map((row) => {
+                            const badge = row.installed === undefined
+                              ? (row.purchased || !capabilities.pricing ? null : strings.purchaseRequired)
+                              : strings.badgeInstalled
+                            const installable = (row.purchased || !capabilities.pricing) && row.id !== '' && row.version !== ''
+                            return (
+                              <li key={row.slug} className={css.rowCard}>
+                                <div className={css.rowIdentity}>
+                                  <div className={css.rowHead}>
+                                    <span className={css.rowName}>{row.name}</span>
+                                    {row.version === '' ? null : <span className={css.rowVersion}>{row.version}</span>}
+                                    {badge === null
+                                      ? null
+                                      : <span className={`${css.badge} ${row.installed === undefined ? '' : css.badgeInstalled}`}>{badge}</span>}
+                                  </div>
+                                  {row.description === '' ? null : <p className={css.rowDescription}>{row.description}</p>}
+                                </div>
+                                <div className={css.rowActions}>
+                                  {row.installed === undefined
+                                    ? (
+                                      <button className={primaryButtonClass} type="button"
+                                        disabled={busy || !installable}
+                                        onClick={() => { void installRow(row) }}>{strings.install}</button>
+                                    )
+                                    : (
+                                      <button className={rowButtonClass} type="button" disabled={busy}
+                                        onClick={() => { void uninstallRow(row.slug) }}>{strings.uninstall}</button>
+                                    )}
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+
+                  {message === undefined
+                    ? null
+                    : (
+                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : css.messageError}`}
+                        role={message.tone === 'error' ? 'alert' : 'status'}>
+                        {message.text}
+                      </p>
+                    )}
+                </>
+              )
               : (
-                <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : css.messageError}`}
-                  role={message.tone === 'error' ? 'alert' : 'status'}>
-                  {message.text}
-                </p>
+                <>
+                  <div className={css.listBar}>
+                    <input className={css.search} type="search" value={pluginQuery}
+                      placeholder={strings.pluginSearch} aria-label={strings.pluginSearch}
+                      disabled={pluginCatalog === undefined}
+                      onChange={event => setPluginQuery(event.target.value)} />
+                    <button className={css.secondaryButton} type="button" disabled={busy}
+                      onClick={() => { void load() }}>{strings.refresh}</button>
+                  </div>
+
+                  {pluginCatalog === undefined
+                    ? (pluginMessage === undefined ? <p className={css.empty}>{strings.working}</p> : null)
+                    : visiblePlugins.length === 0
+                      ? <p className={css.empty}>{pluginNeedle === '' ? strings.pluginEmpty : strings.noMatches}</p>
+                      : (
+                        <ul className={css.rows}>
+                          {visiblePlugins.map((row) => {
+                            const badge = row.installed === undefined
+                              ? (row.purchased || !capabilities.pricing ? null : strings.purchaseRequired)
+                              : strings.badgeInstalled
+                            const installable = capabilities.pluginInstall
+                              && (row.purchased || !capabilities.pricing) && row.id !== '' && row.version !== ''
+                            return (
+                              <li key={row.slug} className={css.rowCard}>
+                                <div className={css.rowIdentity}>
+                                  <div className={css.rowHead}>
+                                    <span className={css.rowName}>{row.name}</span>
+                                    {row.version === '' ? null : <span className={css.rowVersion}>{row.version}</span>}
+                                    {row.pluginType === '' ? null : <span className={css.badge}>{row.pluginType}</span>}
+                                    {badge === null
+                                      ? null
+                                      : <span className={`${css.badge} ${row.installed === undefined ? '' : css.badgeInstalled}`}>{badge}</span>}
+                                  </div>
+                                  {row.description === '' ? null : <p className={css.rowDescription}>{row.description}</p>}
+                                </div>
+                                <div className={css.rowActions}>
+                                  {row.installed === undefined
+                                    ? (
+                                      <button className={primaryButtonClass} type="button"
+                                        title={capabilities.pluginInstall ? undefined : strings.pluginInstallUnavailable}
+                                        disabled={busy || !installable}
+                                        onClick={() => { void installPluginRow(row) }}>{strings.install}</button>
+                                    )
+                                    : (
+                                      <button className={rowButtonClass} type="button" disabled={busy || !capabilities.pluginInstall}
+                                        onClick={() => { void uninstallPluginRow(row.slug) }}>{strings.uninstall}</button>
+                                    )}
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+
+                  {capabilities.localPluginPublish
+                    ? (
+                      <div className={css.localPublish}>
+                        <div className={css.localPublishHead}>
+                          <p className={css.lockedTitle}>{strings.localPluginTitle}</p>
+                          <p className={css.rowDescription}>{strings.localPluginHint}</p>
+                        </div>
+                        <label className={css.field}>
+                          <span className={css.fieldLabel}>{strings.localPluginDir}</span>
+                          <input className={css.input} type="text" value={pluginDir} spellCheck={false}
+                            disabled={busy} onChange={(event) => {
+                              const next = event.target.value
+                              setPluginDir(next)
+                              if (previewedDir !== next.trim()) setPluginPreviewResult(undefined)
+                            }} />
+                        </label>
+                        <label className={css.field}>
+                          <span className={css.fieldLabel}>{strings.localPluginCategory}</span>
+                          <input className={css.input} type="text" value={pluginCategory} spellCheck={false}
+                            placeholder={strings.localPluginCategoryHint} disabled={busy}
+                            onChange={event => setPluginCategory(event.target.value)} />
+                        </label>
+                        {previewFresh && pluginPreviewResult !== undefined
+                          ? (
+                            <div className={css.pluginPreview}>
+                              <span className={css.rowName}>{pluginPreviewResult.manifest.name}</span>
+                              <span className={css.rowVersion}>{pluginPreviewResult.manifest.slug} · v{pluginPreviewResult.manifest.version}</span>
+                              <span className={css.badge}>{pluginPreviewResult.manifest.pluginType}</span>
+                              <span className={css.rowDescription}>
+                                {String(pluginPreviewResult.files.length)} · {String(pluginPreviewResult.totalBytes)} B · {pluginPreviewResult.sha256.slice(0, 12)}
+                              </span>
+                            </div>
+                          )
+                          : null}
+                        <div className={css.rowActions}>
+                          <button className={css.secondaryButton} type="button"
+                            disabled={busy || pluginDir.trim() === ''}
+                            onClick={() => { void previewLocalPlugin() }}>{strings.preview}</button>
+                          <button className={css.primaryButton} type="button"
+                            disabled={busy || !previewFresh}
+                            onClick={() => { void publishLocalPlugin() }}>
+                            {pluginPublishing ? strings.publishing : strings.publish}
+                          </button>
+                        </div>
+                      </div>
+                    )
+                    : null}
+
+                  {pluginMessage === undefined
+                    ? null
+                    : (
+                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : css.messageError}`}
+                        role={pluginMessage.tone === 'error' ? 'alert' : 'status'}>
+                        {pluginMessage.text}
+                      </p>
+                    )}
+                </>
               )}
           </>
         )
@@ -616,11 +1058,15 @@ export function SkillStoreSection(props: StoreProps) {
               value={password} disabled={loggingIn}
               onChange={event => setPassword(event.target.value)} />
           </label>
-          <label className={css.checkRow}>
-            <input type="checkbox" checked={remember} disabled={loggingIn}
-              onChange={event => toggleRemember(event.target.checked)} />
-            <span>{strings.rememberCredentials}</span>
-          </label>
+          {capabilities.backend === 'quseit'
+            ? (
+              <label className={css.checkRow}>
+                <input type="checkbox" checked={remember} disabled={loggingIn}
+                  onChange={event => toggleRemember(event.target.checked)} />
+                <span>{strings.rememberCredentials}</span>
+              </label>
+            )
+            : null}
           {loginError === undefined ? null : <p className={css.loginError} role="alert">{loginError}</p>}
           {signUpHref === '' ? null : (
             <p className={css.signUpHint}>

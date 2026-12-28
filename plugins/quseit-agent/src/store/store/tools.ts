@@ -22,6 +22,7 @@ import {
   type PublishResult,
   type StoreActionConfirmRequest,
   type StoreActionVerdict,
+  type StorePluginPreview,
   type StorePreview,
   type StoreToolsDeps,
 } from './actions.ts'
@@ -174,7 +175,21 @@ const RELOAD_NOTE = 'The skill catalog refreshes automatically: the change appli
 
 /** One `GET /api/v1/skills/library` through the shared client. */
 async function libraryEntries(deps: StoreToolsDeps, signal: AbortSignal | undefined): Promise<MarketEntry[]> {
-  return normalizeLibrary(await deps.client.request<unknown>('GET', '/api/v1/skills/library', undefined, false, signal))
+  const raw = deps.marketLibrary === undefined
+    ? await deps.client.request<unknown>('GET', '/api/v1/skills/library', undefined, false, signal)
+    : await deps.marketLibrary('SKILL', signal)
+  return normalizeLibrary(raw)
+}
+
+async function pluginLibraryEntries(deps: StoreToolsDeps, signal: AbortSignal | undefined): Promise<MarketEntry[]> {
+  const raw = deps.marketLibrary === undefined
+    ? await deps.client.request<unknown>('GET', '/api/v1/skills/library?kinds=PLUGIN', undefined, false, signal)
+    : await deps.marketLibrary('PLUGIN', signal)
+  return normalizeLibrary(raw)
+}
+
+function activeBackend(deps: StoreToolsDeps): 'quseit' | 'skillhub' {
+  return deps.backendId?.() ?? 'quseit'
 }
 
 // ── confirmation cards ─────────────────────────────────────────────────────
@@ -721,7 +736,441 @@ function entryView(entry: MarketEntry): MarketRow {
     purchased: entry.purchased,
     pricingTier: entry.pricingTier,
     ...(entry.pricePts === '' ? {} : { price: entry.pricePts }),
+    ...(entry.pluginType === undefined ? {} : { pluginType: entry.pluginType }),
   }
+}
+
+// ── plugin market and local plugin publishing ─────────────────────────────
+
+type PluginPublished = {
+  skillId: string
+  version: string
+  status: string
+  sha256: string
+  kind?: string
+  pluginType?: string
+}
+
+type PluginResult = {
+  action: string
+  ok: boolean
+  results?: MarketRow[]
+  installed?: InstalledRow[]
+  plugin?: PluginInstallationRow
+  manifest?: { name: string; slug: string; version: string; description: string; pluginType: string }
+  preview?: { fileCount: number; totalBytes: number; zipBytes: number; sha256: string; files: string[] }
+  published?: PluginPublished
+  totalAvailable?: number
+  returned?: number
+  alreadyInstalled?: boolean
+  purchaseRequired?: boolean
+  id?: string
+  name?: string
+  price?: string
+  sha256?: string
+  uninstalled?: string
+  restartRequired?: boolean
+  cancelled?: boolean
+  error?: string
+  note?: string
+}
+
+type PluginInstallationRow = {
+  slug: string
+  id?: string
+  name?: string
+  version?: string
+  pluginType?: string
+  installedAt?: number
+}
+
+const PLUGIN_PUBLISH_DESCRIPTION = 'Preview or publish a locally-authored DSH/QBUILDER plugin directory (a folder with '
+  + 'extension.json, manifest.json, plugin.json, or package.json declaring dsh.bundle) to the active store backend. '
+  + 'Trigger phrases: 发布插件 / 打包插件并发布 / publish this plugin to the store.\n'
+  + 'Actions:\n'
+  + '- action=\'preview\': dry-run; reports the detected plugin type, slug, version, files, size and archive hash.\n'
+  + '- action=\'publish\': packs and uploads the directory. The confirmation card is raised and awaited inside '
+  + 'this call; report success in the past tense. DSH packages go through the host plugin manager only on install; '
+  + 'publishing itself never installs the plugin.\n'
+  + 'The plugin name, slug, version and type come from the package manifests — never invent them.'
+
+const PLUGIN_MARKET_DESCRIPTION = 'Search the plugin marketplace of the active store backend, install or uninstall a '
+  + 'plugin, or list installed store plugins. Trigger phrases: 搜一下插件市场 / 找插件 / 安装这个插件 / 卸载插件 '
+  + '/ find a plugin / install that plugin.\n'
+  + 'Actions:\n'
+  + '- action=\'search\': read-only. Omit query to list all plugins. Results carry id, name, description, version, '
+  + 'pluginType and installed.\n'
+  + '- action=\'list_installed\': read-only. Store plugins installed on this machine for the active backend.\n'
+  + '- action=\'install\': downloads and installs a plugin. DSH plugins use the host plugin manager; QBUILDER '
+  + 'plugins require a QBuilder extension installer adapter. Each install is gated by an in-app confirmation card.\n'
+  + '- action=\'uninstall\': removes an installed store plugin, gated by its own card.\n'
+  + 'Targeting: pass the id from search, or the slug/name; ambiguous names return candidates.'
+
+const PLUGIN_MANIFEST_BODY = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    name: { type: 'string' },
+    slug: { type: 'string' },
+    version: { type: 'string' },
+    description: { type: 'string' },
+    pluginType: { type: 'string' },
+  },
+} as const
+
+const PLUGIN_PREVIEW_BODY = {
+  type: 'object',
+  additionalProperties: true,
+  properties: {
+    fileCount: { type: 'integer' },
+    totalBytes: { type: 'integer' },
+    zipBytes: { type: 'integer' },
+    sha256: { type: 'string' },
+    files: { type: 'array', items: { type: 'string' } },
+  },
+} as const
+
+function pluginPreviewView(preview: StorePluginPreview): NonNullable<PluginResult['preview']> {
+  return {
+    fileCount: preview.files.length,
+    totalBytes: preview.totalBytes,
+    zipBytes: preview.zipBytes,
+    sha256: preview.sha256,
+    files: [...preview.files],
+  }
+}
+
+function pluginManifestView(manifest: StorePluginPreview['manifest']): NonNullable<PluginResult['manifest']> {
+  return {
+    name: manifest.name,
+    slug: manifest.slug,
+    version: manifest.version,
+    description: manifest.description,
+    pluginType: manifest.pluginType,
+  }
+}
+
+function pluginPublishCard(preview: StorePluginPreview, email: string | null): Bilingual {
+  const kb = Math.max(1, Math.round(preview.totalBytes / 1024))
+  const account = email ?? 'the linked store account / 已关联的商店账号'
+  return {
+    en: [
+      `Publish ${preview.manifest.pluginType} plugin to the store:`,
+      `  ${preview.manifest.name} → ${preview.manifest.slug} · v${preview.manifest.version}`,
+      `  Account: ${account}`,
+      `  Files / 文件: ${String(preview.files.length)} (${String(kb)} KB)`,
+      '  Hidden files are never packaged. The upload enters the review flow of the active backend.',
+    ].join('\n'),
+    zh: [
+      `发布 ${preview.manifest.pluginType} 插件到插件商店：`,
+      `  ${preview.manifest.name} → ${preview.manifest.slug} · v${preview.manifest.version}`,
+      `  账号 / Account: ${account}`,
+      `  文件 / Files: ${String(preview.files.length)} (${String(kb)} KB)`,
+      '  隐藏文件不会打包。上传后进入当前后端的审核流程。',
+    ].join('\n'),
+  }
+}
+
+function pluginInstallCard(entry: MarketEntry): Bilingual {
+  const version = entry.version === '' ? '' : ` · v${entry.version}`
+  const type = entry.pluginType === undefined ? '' : ` [${entry.pluginType}]`
+  return {
+    en: `Install plugin${type}:\n  ${entry.name}${version}\n  id: ${entry.id}\n  Installed through this host's plugin installation service.`,
+    zh: `安装插件${type}：\n  ${entry.name}${version}\n  id: ${entry.id}\n  通过当前宿主的插件安装服务安装。`,
+  }
+}
+
+function pluginUninstallCard(slug: string, version: string, name: string): Bilingual {
+  const versioned = version === '' ? '' : ` · v${version}`
+  return {
+    en: `Uninstall plugin:\n  ${name} (${slug})${versioned}\n  Removes the store plugin from this host and its local cache.`,
+    zh: `卸载插件：\n  ${name}（${slug}）${versioned}\n  从当前宿主移除该插件及其本地缓存。`,
+  }
+}
+
+function publishPluginTool(ctx: StoreToolContext, deps: StoreToolsDeps): ToolDefinition {
+  return defineTool({
+    name: 'publish_plugin_to_store',
+    description: PLUGIN_PUBLISH_DESCRIPTION,
+    parameters: {
+      action: {
+        type: 'string',
+        enum: ['preview', 'publish'],
+        required: true,
+        description: 'preview = dry-run; publish = pack and upload, gated by an in-app confirmation card.',
+      },
+      dir: {
+        type: 'string',
+        required: true,
+        description: 'Absolute local directory of the plugin package.',
+      },
+      category: {
+        type: 'string',
+        description: 'Optional plugin category key (SkillHub QBUILDER defaults to other).',
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          action: { type: 'string', required: true },
+          ok: { type: 'boolean', required: true },
+          manifest: PLUGIN_MANIFEST_BODY,
+          preview: PLUGIN_PREVIEW_BODY,
+          published: PUBLISHED_BODY,
+          cancelled: { type: 'boolean' },
+          error: { type: 'string' },
+          note: { type: 'string' },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    presentCall: args => ({
+      card: 'generic',
+      title: `plugin store · ${args.action} ${args.dir}`,
+      kind: 'other',
+    }),
+    async execute(args, exec): Promise<PluginResult> {
+      try {
+        if (deps.previewPlugin === undefined || deps.publishPlugin === undefined) {
+          return { action: args.action, ok: false, error: 'Plugin publishing is not available in this host.' }
+        }
+        const preview = await deps.previewPlugin(args.dir)
+        if (args.action === 'preview') {
+          return {
+            action: 'preview',
+            ok: true,
+            manifest: pluginManifestView(preview.manifest),
+            preview: pluginPreviewView(preview),
+            note: 'Preview only; nothing was uploaded. Call action=\'publish\' to upload with confirmation.',
+          }
+        }
+        const gate = await approvalGate(ctx, exec, 'publish_plugin_to_store', pluginPublishCard(preview, deps.email()))
+        if (gate.kind === 'denied') return { action: 'publish', ok: false, cancelled: true, error: gate.message }
+        const published = await deps.publishPlugin(args.dir, preview.sha256, args.category, exec.signal)
+        return {
+          action: 'publish',
+          ok: true,
+          manifest: pluginManifestView(preview.manifest),
+          preview: pluginPreviewView(preview),
+          published: { ...published },
+          note: `The plugin is uploaded and waiting for review (${published.status}). `
+            + 'Read the stored metadata back and confirm it with the user.',
+        }
+      } catch (error) {
+        return { action: args.action, ok: false, error: describeError(error) }
+      }
+    },
+  })
+}
+
+function installedPluginRows(records: readonly {
+  slug: string
+  id?: string
+  name?: string
+  version: string
+  pluginType?: string
+  installedAt: number
+}[]): PluginInstallationRow[] {
+  return records.map(record => ({
+    slug: record.slug,
+    ...(record.id === undefined ? {} : { id: record.id }),
+    ...(record.name === undefined ? {} : { name: record.name }),
+    version: record.version,
+    ...(record.pluginType === undefined ? {} : { pluginType: record.pluginType }),
+    installedAt: record.installedAt,
+  }))
+}
+
+async function searchPluginAction(
+  deps: StoreToolsDeps,
+  exec: ToolRunContext,
+  query: string,
+  limitArg: number | undefined,
+): Promise<PluginResult> {
+  const limit = Math.max(1, Math.min(MAX_SEARCH_LIMIT, limitArg ?? DEFAULT_SEARCH_LIMIT))
+  const entries = await pluginLibraryEntries(deps, exec.signal)
+  const records = (await deps.installedPlugins?.() ?? []).filter(record => record.backend === activeBackend(deps))
+  const installedKeys = new Set(records.flatMap(record => [record.slug, record.id, record.name]))
+  for (const entry of entries) entry.installed = installedKeys.has(entry.slug) || installedKeys.has(entry.id) || installedKeys.has(entry.name)
+  const results = searchEntries(entries, query, limit)
+  return {
+    action: 'search',
+    ok: true,
+    totalAvailable: entries.length,
+    returned: results.length,
+    results: results.map(entryView),
+    note: results.length > 0
+      ? 'Read-only plugin search. To install one, call action=\'install\' with its id — a confirmation card is raised inside that call.'
+      : query.trim() !== ''
+        ? `No plugin matches this wording. Call action='search' once with NO query to list all ${String(entries.length)} plugins.`
+        : 'The plugin marketplace returned no plugins for this listing.',
+  }
+}
+
+async function listInstalledPluginsAction(deps: StoreToolsDeps): Promise<PluginResult> {
+  const records = (await deps.installedPlugins?.() ?? []).filter(record => record.backend === activeBackend(deps))
+  return {
+    action: 'list_installed',
+    ok: true,
+    installed: installedPluginRows(records),
+    returned: records.length,
+    note: 'Store plugins installed on this machine for the active backend.',
+  }
+}
+
+async function installPluginAction(
+  ctx: StoreToolContext,
+  deps: StoreToolsDeps,
+  exec: ToolRunContext,
+  target: string,
+): Promise<PluginResult> {
+  if (target === '') return { action: 'install', ok: false, error: 'plugin id or name is required for action=\'install\'.' }
+  if (deps.installPlugin === undefined) return { action: 'install', ok: false, error: 'Plugin installation is not available in this host.' }
+  const entries = await pluginLibraryEntries(deps, exec.signal)
+  const resolution = pickTarget(entries, target)
+  if (resolution.status === 'ambiguous') {
+    return {
+      action: 'install',
+      ok: false,
+      error: `'${target}' matches more than one plugin: ${resolution.matches.map(entry => `${entry.name} (${entry.id})`).slice(0, 8).join(', ')}. Ask the user which one they mean and pass its id.`,
+    }
+  }
+  if (resolution.status === 'missing') {
+    return {
+      action: 'install',
+      ok: false,
+      error: `No plugin matching '${target}' was found in the marketplace. Run action='search' first and use an id from the results.`,
+    }
+  }
+  const entry = resolution.entry
+  const records = (await deps.installedPlugins?.() ?? []).filter(record => record.backend === activeBackend(deps))
+  if (records.some(record => record.slug === entry.slug || record.id === entry.id || record.name === entry.name)) {
+    return {
+      action: 'install',
+      ok: true,
+      alreadyInstalled: true,
+      installed: [{ slug: entry.slug, name: entry.name, version: entry.version }],
+      note: 'This plugin is already installed on this machine; nothing was downloaded.',
+    }
+  }
+  if (entry.version === '') return { action: 'install', ok: false, error: `'${entry.name}' has no published version to install yet.` }
+  const pricing = deps.capabilities?.().pricing ?? true
+  if (pricing && entry.pricingTier === 'PRO_INDIVIDUAL' && !entry.purchased) {
+    return { action: 'install', ...purchaseRequired(entry) }
+  }
+  const gate = await approvalGate(ctx, exec, 'plugin_market', pluginInstallCard(entry))
+  if (gate.kind === 'denied') return { action: 'install', ok: false, cancelled: true, error: gate.message }
+  try {
+    const result = await deps.installPlugin(entry.id, entry.version, exec.signal)
+    return {
+      action: 'install',
+      ok: true,
+      installed: [{
+        slug: result.installed,
+        skillId: entry.id,
+        name: entry.name,
+        version: result.version,
+        ...(entry.pluginType === undefined ? {} : { pluginType: entry.pluginType }),
+      }],
+      sha256: result.sha256,
+      restartRequired: result.restartRequired,
+      note: result.restartRequired
+        ? 'The plugin is installed and takes effect after the next host restart.'
+        : 'The plugin is installed on this machine. Restart or reload the host if its UI does not appear immediately.',
+    }
+  } catch (error) {
+    if (error instanceof SaasError && error.code === 'skill_not_purchased') {
+      return { action: 'install', ...purchaseRequired(entry) }
+    }
+    throw error
+  }
+}
+
+async function uninstallPluginAction(
+  ctx: StoreToolContext,
+  deps: StoreToolsDeps,
+  exec: ToolRunContext,
+  target: string,
+): Promise<PluginResult> {
+  if (target === '') return { action: 'uninstall', ok: false, error: 'plugin slug or id is required for action=\'uninstall\'.' }
+  if (deps.uninstallPlugin === undefined) return { action: 'uninstall', ok: false, error: 'Plugin uninstall is not available in this host.' }
+  const records = (await deps.installedPlugins?.() ?? []).filter(record => record.backend === activeBackend(deps))
+  if (records.length === 0) {
+    return { action: 'uninstall', ok: false, error: 'No store plugins are installed on this machine for the active backend.' }
+  }
+  const resolution = pickTarget(records.map(record => ({ id: record.id, slug: record.slug, name: record.name })), target)
+  if (resolution.status === 'ambiguous') {
+    return {
+      action: 'uninstall',
+      ok: false,
+      error: `'${target}' matches more than one installed plugin: ${resolution.matches.map(entry => entry.slug).join(', ')}. Pass the exact slug.`,
+    }
+  }
+  if (resolution.status === 'missing') {
+    return { action: 'uninstall', ok: false, error: `'${target}' is not an installed store plugin.` }
+  }
+  const record = records.find(item => item.slug === resolution.entry.slug)
+  if (record === undefined) return { action: 'uninstall', ok: false, error: 'Internal: resolved plugin record missing.' }
+  const gate = await approvalGate(ctx, exec, 'plugin_market', pluginUninstallCard(record.slug, record.version, record.name))
+  if (gate.kind === 'denied') return { action: 'uninstall', ok: false, cancelled: true, error: gate.message }
+  await deps.uninstallPlugin(record.slug)
+  return { action: 'uninstall', ok: true, uninstalled: record.slug, note: 'The plugin was removed from this host.' }
+}
+
+function pluginMarketTool(ctx: StoreToolContext, deps: StoreToolsDeps): ToolDefinition {
+  return defineTool({
+    name: 'plugin_market',
+    description: PLUGIN_MARKET_DESCRIPTION,
+    parameters: {
+      action: {
+        type: 'string',
+        enum: ['search', 'list_installed', 'install', 'uninstall'],
+        required: true,
+        description: 'search / list_installed = read-only; install / uninstall change this host, each gated by its own card.',
+      },
+      query: { type: 'string', description: 'action=\'search\' only: what the user needs; omit to list all plugins.' },
+      plugin: { type: 'string', description: 'action=\'install\' / \'uninstall\': store id, slug or name.' },
+      limit: { type: 'integer', description: `action='search' only: result limit (default ${String(DEFAULT_SEARCH_LIMIT)}, max ${String(MAX_SEARCH_LIMIT)}).` },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: true,
+        properties: {
+          action: { type: 'string', required: true },
+          ok: { type: 'boolean', required: true },
+          results: { type: 'array', items: RESULT_LINE },
+          installed: { type: 'array', items: INSTALLED_LINE },
+          totalAvailable: { type: 'integer' },
+          returned: { type: 'integer' },
+          alreadyInstalled: { type: 'boolean' },
+          purchaseRequired: { type: 'boolean' },
+          cancelled: { type: 'boolean' },
+          restartRequired: { type: 'boolean' },
+          error: { type: 'string' },
+          note: { type: 'string' },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    presentCall: args => ({
+      card: 'generic',
+      title: `plugin market · ${args.action}${args.plugin !== undefined ? ` ${args.plugin}` : ''}`,
+      kind: args.action === 'search' ? 'search' : 'other',
+    }),
+    async execute(args, exec): Promise<PluginResult> {
+      try {
+        if (args.action === 'search') return await searchPluginAction(deps, exec, args.query ?? '', args.limit)
+        if (args.action === 'list_installed') return await listInstalledPluginsAction(deps)
+        if (args.action === 'install') return await installPluginAction(ctx, deps, exec, args.plugin ?? '')
+        return await uninstallPluginAction(ctx, deps, exec, args.plugin ?? '')
+      } catch (error) {
+        return { action: args.action, ok: false, error: describeError(error) }
+      }
+    },
+  })
 }
 
 /**
@@ -736,6 +1185,12 @@ export function registerStoreTools(ctx: StoreToolContext, deps: StoreToolsDeps):
     ctx.tools.register(publishTool(ctx, deps)),
     ctx.tools.register(marketTool(ctx, deps)),
   ]
+  if (deps.previewPlugin !== undefined && deps.publishPlugin !== undefined) {
+    disposers.push(ctx.tools.register(publishPluginTool(ctx, deps)))
+  }
+  if (deps.installPlugin !== undefined && deps.uninstallPlugin !== undefined && deps.installedPlugins !== undefined) {
+    disposers.push(ctx.tools.register(pluginMarketTool(ctx, deps)))
+  }
   return () => {
     for (const dispose of disposers) dispose()
   }

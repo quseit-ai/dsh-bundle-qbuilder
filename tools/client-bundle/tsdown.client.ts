@@ -4,8 +4,9 @@
  * and resolves externals through the injected require (loader module table —
  * cordis DI entities, no globals, no import map). CSS is compiled by
  * lightningcss inside the bundle: `x.module.css` yields its hashed class map
- * and injects a tagged style at factory execution, while `x.css?inline`
- * exports compiled text for a plugin-owned lifecycle effect. The virtual
+ * and a descriptor the registration publishes through `meta().stylesheets`,
+ * while `x.css?inline` exports compiled text for a plugin-owned lifecycle
+ * effect. The virtual
  * loaders register each real stylesheet as a watch dependency. Images under
  * `src/client/assets/`, imported from Client code or referenced by relative
  * `url()` in the package's own stylesheets, are emitted under `lib/assets/`
@@ -22,6 +23,16 @@
  * relative paths. Re-sync all of `tools/client-bundle/` when the harness
  * changes the client artifact format, the platform module table, or the
  * experimental policy.
+ *
+ * Local delta: `./client-styles.ts` is repository-original and carries the
+ * registration half this copy did not have when it was vendored. DSH
+ * 0.2.2-rc.2 (`client-module-metadata`) moved stylesheet installation to the
+ * renderer, which reads `meta().stylesheets` and no longer removes the style
+ * tags an earlier preset injected. The banner, the footer, and the two
+ * stylesheet loaders below therefore delegate to that module, which publishes
+ * the descriptors a renderer needs and keeps a self-updating fallback tag for
+ * runtimes that ignore `meta`. Drop the delegation when the upstream preset
+ * ships this contract itself.
  */
 import { randomBytes } from 'node:crypto'
 import { readFile, readdir, rm, rmdir, stat, utimes } from 'node:fs/promises'
@@ -46,6 +57,7 @@ import { PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS } from './web/src/platform
 import { clientBuildEnvironmentDefines, clientBuildValueDefines } from './scripts/client-build-environment.ts'
 import { isExperimentalPackageName } from './scripts/experimental-package-policy.ts'
 import { BundleInputIsolation, physicalBundleInput } from './scripts/bundle-input-isolation.ts'
+import { registrationBanner, registrationFooter, styleModuleSource, stylesheetKey } from './client-styles.ts'
 
 /**
  * Virtual-id wrapper keeping module CSS away from tsdown's own css pipeline
@@ -57,31 +69,6 @@ const GLOBAL_CSS_VIRTUAL_PREFIX = '\0dsh-global-css:'
 const INLINE_CSS_VIRTUAL_PREFIX = '\0dsh-inline-css:'
 const CSS_VIRTUAL_SUFFIX = '.mjs'
 const INLINE_CSS_QUERY = '?inline'
-
-/**
- * Emit one plugin-owned style injector and an optional CSS Modules export.
- * @param css - JavaScript expression yielding the stylesheet text; see {@link stylesheetSource}.
- */
-function styleInjectionModule(
-  id: string,
-  fileId: string,
-  css: string,
-  classMap?: Readonly<Record<string, string>>,
-): string {
-  const source = [
-    `const css = ${css};`,
-    `const tagId = ${JSON.stringify(`${id}/${basename(fileId)}`)};`,
-    'if (typeof document !== \'undefined\' && document.querySelector(\'style[data-plugin-css=\' + JSON.stringify(tagId) + \']\') === null) {',
-    '  const tag = document.createElement(\'style\');',
-    `  tag.dataset.plugin = ${JSON.stringify(id)};`,
-    '  tag.dataset.pluginCss = tagId;',
-    '  tag.textContent = css;',
-    '  document.head.appendChild(tag);',
-    '}',
-  ]
-  source.push(classMap === undefined ? 'export {};' : `export default ${JSON.stringify(classMap)};`)
-  return source.join('\n')
-}
 
 /**
  * Contract layers and pure folds a client bundle may inline: browser-safe
@@ -884,7 +871,12 @@ function clientConfig(
         const exportEntries = Object.entries(cssExports ?? {})
           .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
         for (const [local, exp] of exportEntries) classMap[local] = exp.name
-        return styleInjectionModule(id, fileId, stylesheetSource(code.toString(), stylesheetAssets.references), classMap)
+        return styleModuleSource({
+          path: stylesheetKey(packageDir, fileId),
+          css: code.toString(),
+          references: stylesheetAssets.references,
+          classMap,
+        })
       },
     }, {
       name: 'dsh-css-text-inline',
@@ -917,7 +909,11 @@ function clientConfig(
         const source = await readFile(fileId)
         const stylesheetAssets = assets.urlRewrite(this, fileId)
         const { code } = transform({ filename: fileId, code: source, minify: true, ...stylesheetAssets.options })
-        return styleInjectionModule(id, fileId, stylesheetSource(code.toString(), stylesheetAssets.references))
+        return styleModuleSource({
+          path: stylesheetKey(packageDir, fileId),
+          css: code.toString(),
+          references: stylesheetAssets.references,
+        })
       },
     }, assets.plugin],
     outputOptions: {
@@ -935,11 +931,11 @@ function clientConfig(
         return browserSourcePath(source, mapPath)
       },
       banner: (chunk) => {
-        const registration = `window.__ModuleLoader__.load({ id: ${JSON.stringify(id)}, ${chunk.isEntry ? '' : `chunk: ${JSON.stringify(chunk.fileName)}, `}factory: (require) => {`
+        const registration = registrationBanner({ id, ...(chunk.isEntry ? {} : { chunkFileName: chunk.fileName }) })
         const prefix = clientBanner?.(chunk.fileName)
         return prefix === undefined ? registration : `${prefix}\n${registration}`
       },
-      footer: 'return module.exports; } });',
+      footer: registrationFooter(),
       intro: 'var module = { exports: {} }; var exports = module.exports;',
     },
   }

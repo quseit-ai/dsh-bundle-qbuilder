@@ -8,7 +8,7 @@ Quseit 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 - 包名：`dsh-quseit-agent`
 - 版本：见 `package.json`，变更见 [CHANGELOG.md](CHANGELOG.md)
-- 兼容范围（`engines.dsh`）：`>=0.2.1-rc.1 <0.4.0-0`；开发构建要求 Node.js ≥ 22.18、pnpm ≥ 10
+- 兼容范围（`engines.dsh`）：`>=0.2.1-rc.1 <0.5.0-0`；开发构建要求 Node.js ≥ 22.18、pnpm ≥ 10
 - 许可：[MIT](LICENSE)；第三方组件与随包许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 ## 组件（= patch 行）
@@ -39,8 +39,10 @@ Quseit 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 | 行 | 配置键 | 默认值 |
 | --- | --- | --- |
 | `quseit-skill-store` | `brand.brandFile` | `$DSH_HOME/brand.yml`（不存在时使用包内 `brand.yml` 与代码默认值） |
+| | `store.backend` | `quseit`（可选 `skillhub`） |
 | | `store.apiBaseUrl` / `store.orgCode` | `https://api.quseit.cn` / `QUSEIT66` |
-| | `store.storeDir` | `$DSH_HOME/store-skills` |
+| | `store.skillHubBaseUrl` | `http://127.0.0.1:8000` |
+| | `store.storeDir` / `store.pluginDir` | `$DSH_HOME/store-skills` / `$DSH_HOME/store-plugins` |
 | | `store.tokenRef` / `store.rememberRef` | `QUSEIT_SAAS_TOKEN` / `QUSEIT_SAAS_PASSWORD` |
 | | `store.timeoutMs` / `store.maxBodyBytes` | `15000` / `65536` |
 | | `store.loginRateLimitWindowMs` / `store.loginRateLimitMaxAttempts` | `60000` / `10` |

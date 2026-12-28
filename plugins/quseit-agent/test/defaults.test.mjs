@@ -52,8 +52,8 @@ test('both surfaces link sign-up visitors to the product page', () => {
 
 test('the bundle ships the default brand file', async () => {
   const text = await readFile(BUILTIN_BRAND_FILE, 'utf8')
-  assert.match(text, /^product:\n {2}name: DeepSeek Harness$/mu)
-  assert.match(text, /^ {2}replace_logo: false$/mu)
+  assert.match(text, /^product:\r?\n {2}name: DeepSeek Harness\r?$/mu)
+  assert.match(text, /^ {2}replace_logo: false\r?$/mu)
 })
 
 test('the bundled brand file supplies defaults when no deployment file exists', async () => {

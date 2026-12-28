@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, RequestMessage } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import { HttpError, failResponse, readJson, sseData, sseDone, sseEvent, sseStart } from './http.ts'
 import { ModelUnavailableError, type LlmPort, type ModelRoute } from './model.ts'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-skill-studio': { readonly kind: 'dsh-skill-studio' }
   }

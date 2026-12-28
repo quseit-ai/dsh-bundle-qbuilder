@@ -24,6 +24,10 @@ export interface MarketEntry {
   pricingTier: string
   /** Price as text, verbatim; empty reads as free. */
   pricePts: string
+  /** Package kind reported by a dual-backend library, when present. */
+  kind?: string
+  /** Plugin ecosystem type (`DSH` / `QBUILDER`), when present. */
+  pluginType?: string
 }
 
 function text(source: Record<string, unknown>, key: string): string {
@@ -68,6 +72,8 @@ export function normalizeEntry(raw: unknown): MarketEntry | undefined {
   const id = text(source, 'id')
   if (id === '') return undefined
   const pricingTier = text(source, 'pricing_tier').toUpperCase()
+  const kind = text(source, 'kind')
+  const pluginType = text(source, 'plugin_type')
   return {
     id,
     slug: text(source, 'slug'),
@@ -81,6 +87,8 @@ export function normalizeEntry(raw: unknown): MarketEntry | undefined {
     purchased: source.purchased === true || pricingTier === '' || pricingTier === 'FREE',
     pricingTier,
     pricePts: ptsText(source, 'price_pts'),
+    ...(kind === '' ? {} : { kind }),
+    ...(pluginType === '' ? {} : { pluginType }),
   }
 }
 
