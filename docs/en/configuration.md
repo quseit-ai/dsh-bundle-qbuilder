@@ -24,12 +24,12 @@ This page covers every configuration key of the three `dsh-quseit-agent` rows an
 | --- | --- | --- | --- |
 | `brand.brandFile` | string | `$DSH_HOME/brand.yml` | Deployed brand override. If absent, bundled `brand.yml` and code defaults apply; if present, keys override the bundled snapshot |
 
-Precedence: built-in code defaults → bundled `brand.yml` → `brand.brandFile`. The bundled file only sets `product.name: DeepSeek Harness` and `replace_logo: false`. Code defaults for `auth` differ by surface: Desktop defaults to the Quseit platform enabled, Web defaults to disabled with an empty platform. Top-level keys other than `product`, `auth`, `skills_store_home_url` are rejected.
+Precedence: built-in code defaults → bundled `brand.yml` → `brand.brandFile`. The bundled file only sets `product.name: DeepSeek Harness` and `replace_logo: false`. Code defaults for `auth` differ by surface: Desktop defaults to the Quseit platform enabled, Web defaults to disabled with an empty platform. Top-level keys other than `product`, `auth`, `skills_store_home_url` are rejected. **The plugin no longer replaces the DSH sidebar logo or title**: the client no longer occupies the sidebar brand slots and no longer injects `__DSHX_BRAND__` into the page; the snapshot is only published to host plugins through the `dshxBrand` service, and `product.*` keys remain accepted for compatibility without affecting the UI.
 
 | `brand.yml` key | Required when | Meaning |
 | --- | --- | --- |
-| `product.name` | `product` block present | Product name shown in the sidebar |
-| `product.replace_logo` | optional boolean | `true` replaces the official mark with the bundled logo; bundled file sets `false` |
+| `product.name` | `product` block present | Kept for compatibility; no longer affects the sidebar title |
+| `product.replace_logo` | optional boolean | Kept for compatibility; no longer replaces the official mark (the sidebar always uses the DSH logo and title) |
 | `auth.enabled` | `auth` block present | Whether the site account platform is enabled |
 | `auth.aas_platform` | `auth` block present | Whether the brand snapshot offers AgentSpace; default `true` |
 | `auth.api_base_url` | `auth.enabled: true` | Platform URL exposed in the brand snapshot (Desktop default `https://api.quseit.cn`, Web empty) |

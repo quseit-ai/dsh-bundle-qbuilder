@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.19] - 2026-12-28
+
+### Changed
+
+- 插件不再替换 DeepSeek Harness 侧栏左上角的 Logo 与标题：移除客户端 `sidebar.brand.mark` / `sidebar.brand.name` 槽位占用（删除 `src/client/store/brand/` 与未使用的 `src/client/assets/logo-qbuilder.png`），并停止向页面注入 `__DSHX_BRAND__`；`brand.yml` 的 `product.name` / `product.replace_logo` 仅为兼容保留、不再影响界面，品牌快照继续通过 `dshxBrand` 服务提供 `auth` / AgentSpace 配置。同步更新配置文档与 e2e 检查。
+
 ## [0.2.18] - 2026-12-28
 
 ### Changed
