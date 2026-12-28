@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { privateAddressProblem } from './backend-address.ts'
 import css from './SkillStoreSection.module.css'
 
 export interface InstallationView {
@@ -23,9 +24,19 @@ export interface StoreCapabilities {
   pluginInstall: boolean
 }
 
+/** One backend's effective origin, as reported by the Host. */
+export interface BackendAddressView {
+  apiBaseUrl: string
+  defaultApiBaseUrl: string
+  overridden: boolean
+}
+
 export interface BackendView {
   backend: BackendId
   capabilities: StoreCapabilities
+  apiBaseUrl: string
+  overridden: boolean
+  addresses: Record<BackendId, BackendAddressView>
 }
 
 export interface PluginInstallationView {
@@ -102,6 +113,13 @@ export interface SkillStoreStrings {
   backendLabel: string
   backendQuseit: string
   backendSkillhub: string
+  privateAddressTitle: string
+  privateAddressIntro: string
+  privateAddressLabel: string
+  privateAddressPlaceholder: string
+  privateAddressRequired: string
+  privateAddressInvalid: string
+  privateAddressEdit: string
   tabSkills: string
   tabPlugins: string
   pluginSearch: string
@@ -138,7 +156,7 @@ export interface SkillStoreInjected {
   agentSpaceEnabled(): Promise<boolean>
   openAgentSpace(): Promise<void>
   backend(): Promise<BackendView>
-  setBackend(backend: BackendId): Promise<BackendView>
+  setBackend(backend: BackendId, apiBaseUrl?: string): Promise<BackendView>
   library(kind?: 'SKILL' | 'PLUGIN'): Promise<unknown>
   installed(): Promise<{ skills: InstallationView[] }>
   install(id: string, version: string): Promise<unknown>
@@ -199,6 +217,7 @@ type AuthState =
 
 const LOGIN_FORM_ID = 'dshx-store-login'
 const NETWORK_FORM_ID = 'dshx-store-network'
+const PRIVATE_ADDRESS_FORM_ID = 'dshx-store-private-address'
 
 const rowButtonClass = `${css.secondaryButton} ${css.rowButton}`
 const primaryButtonClass = `${css.primaryButton} ${css.rowButton}`
@@ -359,6 +378,13 @@ const DEFAULT_CAPABILITIES: StoreCapabilities = {
   pluginInstall: true,
 }
 
+const EMPTY_ADDRESS: BackendAddressView = { apiBaseUrl: '', defaultApiBaseUrl: '', overridden: false }
+
+const DEFAULT_ADDRESSES: Record<BackendId, BackendAddressView> = {
+  quseit: EMPTY_ADDRESS,
+  skillhub: EMPTY_ADDRESS,
+}
+
 /**
  * Skill store settings page. The store is the only surface that needs the
  * platform account, so it owns the sign-in dialog: signed-out visitors see a
@@ -377,6 +403,11 @@ export function SkillStoreSection(props: StoreProps) {
   const [auth, setAuth] = useState<AuthState>({ phase: 'checking' })
   const [backendId, setBackendId] = useState<BackendId>('quseit')
   const [capabilities, setCapabilities] = useState<StoreCapabilities>(DEFAULT_CAPABILITIES)
+  const [backendAddresses, setBackendAddresses] = useState<Record<BackendId, BackendAddressView>>(DEFAULT_ADDRESSES)
+  const [privateAddressOpen, setPrivateAddressOpen] = useState(false)
+  const [privateAddressValue, setPrivateAddressValue] = useState('')
+  const [privateAddressError, setPrivateAddressError] = useState<string | undefined>(undefined)
+  const [privateAddressSaving, setPrivateAddressSaving] = useState(false)
   const [tab, setTab] = useState<'skills' | 'plugins'>('skills')
   const [pluginCatalog, setPluginCatalog] = useState<PluginEntry[] | undefined>(undefined)
   const [installedPlugins, setInstalledPlugins] = useState<PluginInstallationView[]>([])
@@ -465,6 +496,7 @@ export function SkillStoreSection(props: StoreProps) {
       if (!live) return
       setBackendId(view.backend)
       setCapabilities(view.capabilities)
+      setBackendAddresses(view.addresses)
       void refreshAccount()
     }, () => {
       if (live) void refreshAccount()
@@ -609,28 +641,74 @@ export function SkillStoreSection(props: StoreProps) {
     }
   }
 
-  const switchBackend = async (next: BackendId): Promise<void> => {
-    if (next === backendId) return
+  const applyBackendView = (view: BackendView): void => {
+    setBackendId(view.backend)
+    setCapabilities(view.capabilities)
+    setBackendAddresses(view.addresses)
+    setCatalog(undefined)
+    setInstalledList([])
+    setPluginCatalog(undefined)
+    setInstalledPlugins([])
+    setAgentSpace(false)
+    setTab('skills')
+    setPluginPreviewResult(undefined)
+    setPreviewedDir('')
+  }
+
+  const switchBackend = async (next: BackendId, apiBaseUrl?: string): Promise<void> => {
     setBusy(true)
     setMessage(undefined)
     setPluginMessage(undefined)
     try {
-      const view = await setBackend(next)
-      setBackendId(view.backend)
-      setCapabilities(view.capabilities)
-      setCatalog(undefined)
-      setInstalledList([])
-      setPluginCatalog(undefined)
-      setInstalledPlugins([])
-      setAgentSpace(false)
-      setTab('skills')
-      setPluginPreviewResult(undefined)
-      setPreviewedDir('')
+      const view = await setBackend(next, apiBaseUrl)
+      applyBackendView(view)
       await refreshAccount()
     } catch (error) {
       setMessage(failure(error, strings.failed))
     } finally {
       setBusy(false)
+    }
+  }
+
+  // Private deployment signs in against the address the operator names; the
+  // backend is not switched until that address is entered and accepted.
+  const requestBackend = (next: BackendId): void => {
+    if (next === backendId) return
+    if (next === 'skillhub') {
+      const saved = backendAddresses.skillhub
+      setPrivateAddressValue(saved.overridden ? saved.apiBaseUrl : '')
+      setPrivateAddressError(undefined)
+      setPrivateAddressOpen(true)
+      return
+    }
+    void switchBackend('quseit')
+  }
+
+  const openPrivateAddressEdit = (): void => {
+    setPrivateAddressValue(backendAddresses.skillhub.apiBaseUrl)
+    setPrivateAddressError(undefined)
+    setPrivateAddressOpen(true)
+  }
+
+  const submitPrivateAddress = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    const address = privateAddressValue.trim()
+    const problem = privateAddressProblem(address)
+    if (problem !== undefined) {
+      setPrivateAddressError(problem === 'required' ? strings.privateAddressRequired : strings.privateAddressInvalid)
+      return
+    }
+    setPrivateAddressSaving(true)
+    setPrivateAddressError(undefined)
+    try {
+      const view = await setBackend('skillhub', address)
+      applyBackendView(view)
+      setPrivateAddressOpen(false)
+      await refreshAccount()
+    } catch (error) {
+      setPrivateAddressError(failure(error, strings.failed).text)
+    } finally {
+      setPrivateAddressSaving(false)
     }
   }
 
@@ -799,11 +877,24 @@ export function SkillStoreSection(props: StoreProps) {
       <div className={css.backendBar}>
         <label className={css.backendLabel} htmlFor="dshx-store-backend">{strings.backendLabel}</label>
         <select id="dshx-store-backend" className={css.backendSelect} value={backendId} disabled={busy}
-          onChange={(event) => { void switchBackend(event.target.value === 'skillhub' ? 'skillhub' : 'quseit') }}>
+          onChange={(event) => { requestBackend(event.target.value === 'skillhub' ? 'skillhub' : 'quseit') }}>
           <option value="quseit">{strings.backendQuseit}</option>
           <option value="skillhub">{strings.backendSkillhub}</option>
         </select>
       </div>
+
+      {backendId === 'skillhub'
+        ? (
+          <div className={css.backendAddress}>
+            <span className={css.backendLabel}>{strings.privateAddressLabel}</span>
+            <span className={css.backendAddressValue}>
+              {backendAddresses.skillhub.apiBaseUrl === '' ? '—' : backendAddresses.skillhub.apiBaseUrl}
+            </span>
+            <button className={css.secondaryButton} type="button" disabled={busy}
+              onClick={openPrivateAddressEdit}>{strings.privateAddressEdit}</button>
+          </div>
+        )
+        : null}
 
       {auth.phase === 'checking' ? <p className={css.empty}>{strings.working}</p> : null}
 
@@ -1111,6 +1202,35 @@ export function SkillStoreSection(props: StoreProps) {
               onChange={event => setNetworkValue(event.target.value)} />
           </label>
           {networkError === undefined ? null : <p className={css.loginError} role="alert">{networkError}</p>}
+        </form>
+      </Modal>
+
+      <Modal
+        open={privateAddressOpen}
+        onClose={() => { if (!privateAddressSaving) setPrivateAddressOpen(false) }}
+        title={strings.privateAddressTitle}
+        description={strings.privateAddressIntro}
+        closeLabel={strings.close}
+        footer={(
+          <>
+            <button className={css.secondaryButton} type="button" disabled={privateAddressSaving}
+              onClick={() => setPrivateAddressOpen(false)}>{strings.cancel}</button>
+            <button className={css.primaryButton} type="submit" form={PRIVATE_ADDRESS_FORM_ID}
+              disabled={privateAddressSaving}>
+              {privateAddressSaving ? strings.saving : strings.save}
+            </button>
+          </>
+        )}
+      >
+        <form id={PRIVATE_ADDRESS_FORM_ID} className={css.loginForm} onSubmit={(event) => { void submitPrivateAddress(event) }}>
+          <label className={css.field}>
+            <span className={css.fieldLabel}>{strings.privateAddressLabel}</span>
+            <input className={css.input} type="url" name="apiBaseUrl" inputMode="url" autoComplete="off"
+              spellCheck={false} placeholder={strings.privateAddressPlaceholder}
+              data-modal-autofocus value={privateAddressValue} disabled={privateAddressSaving}
+              onChange={event => setPrivateAddressValue(event.target.value)} />
+          </label>
+          {privateAddressError === undefined ? null : <p className={css.loginError} role="alert">{privateAddressError}</p>}
         </form>
       </Modal>
     </section>

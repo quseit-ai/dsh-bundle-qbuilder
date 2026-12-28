@@ -975,13 +975,36 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       const body = await readJson(req, config.maxBodyBytes)
       const next = requireField(body, 'backend')
       const backend = backendFor(next)
+      const rawAddress = body.apiBaseUrl
+      if (rawAddress !== undefined) {
+        if (typeof rawAddress !== 'string') throw new StoreError(400, 'bad_request', '"apiBaseUrl" must be a string.')
+        let normalized: string
+        try {
+          normalized = normalizeApiBaseUrl(rawAddress)
+        } catch (error) {
+          if (error instanceof InvalidApiBaseUrlError) throw new StoreError(400, 'bad_request', error.message)
+          throw error
+        }
+        if (normalized === '') {
+          throw new StoreError(400, 'bad_request', 'The private deployment address must start with http:// or https://.')
+        }
+      }
       await global.set({ ...global.get(), backend: backend.id })
+      if (typeof rawAddress === 'string') await backend.setNetwork(rawAddress)
     }
     const backend = activeBackend()
+    const network = backend.network()
     sendJson(res, 200, {
       backend: backend.id,
       capabilities: backend.capabilities,
       configuredBackend,
+      apiBaseUrl: network.apiBaseUrl,
+      defaultApiBaseUrl: network.defaultApiBaseUrl,
+      overridden: network.overridden,
+      addresses: {
+        quseit: quseitNetwork(),
+        skillhub: skillhubBackend.network(),
+      },
     })
   })
 

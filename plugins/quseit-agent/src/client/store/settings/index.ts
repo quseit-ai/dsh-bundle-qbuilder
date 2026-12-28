@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import {
   SkillStoreSection,
+  type BackendAddressView,
   type BackendView,
   type NetworkView,
   type PluginInstallationView,
@@ -46,11 +47,23 @@ function networkView(body: Record<string, unknown>): NetworkView {
   }
 }
 
+function addressView(value: unknown): BackendAddressView {
+  const source = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  return {
+    apiBaseUrl: typeof source.apiBaseUrl === 'string' ? source.apiBaseUrl : '',
+    defaultApiBaseUrl: typeof source.defaultApiBaseUrl === 'string' ? source.defaultApiBaseUrl : '',
+    overridden: source.overridden === true,
+  }
+}
+
 function backendView(body: Record<string, unknown>): BackendView {
   const capabilities = typeof body.capabilities === 'object' && body.capabilities !== null
     ? body.capabilities as Record<string, unknown>
     : {}
   const backend = body.backend === 'skillhub' ? 'skillhub' : 'quseit'
+  const addresses = typeof body.addresses === 'object' && body.addresses !== null
+    ? body.addresses as Record<string, unknown>
+    : {}
   return {
     backend,
     capabilities: {
@@ -61,6 +74,12 @@ function backendView(body: Record<string, unknown>): BackendView {
       pluginPublish: capabilities.pluginPublish === true,
       localPluginPublish: capabilities.localPluginPublish === true,
       pluginInstall: capabilities.pluginInstall === true,
+    },
+    apiBaseUrl: typeof body.apiBaseUrl === 'string' ? body.apiBaseUrl : '',
+    overridden: body.overridden === true,
+    addresses: {
+      quseit: addressView(addresses.quseit),
+      skillhub: addressView(addresses.skillhub),
     },
   }
 }
@@ -140,9 +159,9 @@ export function apply(ctx: ClientContext): void {
     }),
     uninstall: async (slug) => request('uninstall', { method: 'POST', body: JSON.stringify({ slug }) }),
     backend: async () => backendView(await request<Record<string, unknown>>('backend')),
-    setBackend: async backend => backendView(await request<Record<string, unknown>>('backend', {
+    setBackend: async (backend, apiBaseUrl) => backendView(await request<Record<string, unknown>>('backend', {
       method: 'POST',
-      body: JSON.stringify({ backend }),
+      body: JSON.stringify(apiBaseUrl === undefined ? { backend } : { backend, apiBaseUrl }),
     })),
     pluginPreview: async dir => pluginPreviewView(await request<Record<string, unknown>>('plugin-preview', {
       method: 'POST',
