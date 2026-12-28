@@ -19,9 +19,9 @@ Most detailed guides under [`docs/`](../../docs/README.md) are currently in Chin
 
 | Row id | Entry | Host responsibilities | Browser UI |
 | --- | --- | --- | --- |
-| `quseit-skill-store` | `dsh-quseit-agent/store` | Brand injection, skill store (SaaS pack/purchase/install, network settings, remembered sign-in), AgentSpace entry | Sidebar brand mark + skill-store section in Settings |
-| `quseit-skill-studio` | `dsh-quseit-agent/studio` | Skill studio: conversational cognitive compiler, second pass through the default model to generate `SKILL.md`, file-level atomic writes under `$DSH_HOME/skills` | Studio panel in the sidebar (chat + follow-up cards + coverage) |
-| `quseit-agent` (carrier) | `dsh-quseit-agent` | Registers the bundled `yao-meta-skill`; contributes the only browser bundle | Turning it off removes every browser surface and stops bundled skill registration; host routes of component rows keep running |
+| `quseit-skill-store` | `dsh-quseit-agent/store` | Skill store (official hosted / private deployment backends, plugin store, network settings, remembered sign-in), AgentSpace entry, and the host-side `dshxBrand` account snapshot (no longer replaces the sidebar logo/title) | "QUSEIT Skill Store" section in Settings (nav label 技能商店; Skills/Plugins tabs, backend switch, private deployment address) |
+| `quseit-skill-studio` | `dsh-quseit-agent/studio` | Skill studio: conversational cognitive compiler, second pass through the default model to generate `SKILL.md`, file-level atomic writes under `$DSH_HOME/skills` | "技能工作室" panel in the sidebar (content title "QUSEIT Skill Studio": chat + follow-up cards + coverage) |
+| `quseit-agent` (carrier) | `dsh-quseit-agent` | Registers the bundled `yao-meta-skill`; contributes the only browser bundle | Displayed as "QUSEIT Skill Center"; turning it off removes every browser surface and stops bundled skill registration; host routes of component rows keep running |
 
 The browser half mounts and disposes component fibers from `plugin-inventory` row state (`src/client/enablement.ts`), refreshed by `plugin-manager/changed`; if the inventory cannot be read it conservatively mounts every component. Disabling a component row removes that component's host routes and UI only.
 
@@ -41,7 +41,7 @@ Configure the row in the plugin manager, or under the row's `config:` in a profi
 | Row | Key | Default |
 | --- | --- | --- |
 | `quseit-skill-store` | `brand.brandFile` | `$DSH_HOME/brand.yml` (falls back to the bundled `brand.yml` and code defaults when absent) |
-| | `store.backend` | `quseit` (or `skillhub`) |
+| | `store.backend` | `quseit` (Official hosted, default) / `skillhub` (Private deployment) |
 | | `store.apiBaseUrl` / `store.orgCode` | `https://api.quseit.cn` / `QUSEIT66` |
 | | `store.skillHubBaseUrl` | `http://127.0.0.1:8000` |
 | | `store.storeDir` / `store.pluginDir` | `$DSH_HOME/store-skills` / `$DSH_HOME/store-plugins` |
@@ -56,13 +56,23 @@ Configure the row in the plugin manager, or under the row's `config:` in a profi
 | | `timeoutMs` | `120000` |
 | `quseit-agent` | No configuration | — |
 
-The gear in the store sign-in dialog shows the effective platform origin and can save a runtime override in host storage; the override takes precedence over `store.apiBaseUrl`, and clearing it restores the configured default. Changing to a different origin clears the previous origin's account session and remembered credentials. Stored tokens and passwords stay host-side; details are in the Chinese [data and security guide](../../docs/data-and-security.md).
+The Settings "QUSEIT Skill Store" section supports the official hosted (`quseit`) and private deployment (`skillhub`) backends plus plugin install/uninstall; the gear in the sign-in dialog shows the effective platform origin and can save a runtime override, and clearing it restores the configured default. Stored tokens and passwords stay host-side; details are in the Chinese [data and security guide](../../docs/data-and-security.md).
+
+## Skill store (`quseit-skill-store`)
+
+The Settings "技能商店 / QUSEIT Skill Store" section (page title "QUSEIT Skill Store") provides Skills and Plugins tabs for browsing the organization library and installing or uninstalling items directly:
+
+- Switch the backend at the top of the page: **Official hosted** (`store.backend = quseit`, default) or **Private deployment** (`store.backend = skillhub`). Choosing Private deployment first asks for a private deployment API address starting with `http://` or `https://`; the backend switches only after the address is validated and saved. When active, the page shows the current private deployment address and offers "Change address".
+- The gear in the sign-in dialog shows and saves a runtime origin override for the active backend (`/api/skills/network`); changing to a different origin clears that backend's old session (and remembered credentials for Official hosted).
+- Plugin install/uninstall uses the host's optional `pluginManager.installBundle/removeBundle` (DSH plugins) and `qbuilderExtensionInstaller` (QBUILDER plugins); plugin cache lives under `store.pluginDir`.
+- Local plugin publishing is no longer shown as a widget in Settings; trigger it from conversation with `/quseit-plugin-publish-to-hub <dir> [--category=<key>] [--yes]` or the `publish_plugin_to_store` tool. The `plugin_market` tool browses the plugin market.
+- The plugin does not replace the DSH sidebar logo or title; `brand.yml` `auth` settings are still read by the host (for example the AgentSpace entry), while `product.name` / `product.replace_logo` are kept for compatibility only.
 
 ## Skill studio (`quseit-skill-studio`)
 
 ![Skill studio UI: conversation on the left, five-dimension coverage on the right](../../docs/assets/screenshots/skill-studio.png)
 
-Row `quseit-skill-studio` provides conversational skill authoring. The cognitive compiler probes five dimensions and tracks coverage; choosing **Compile skill** makes a second host-side call to the configured default model to generate `SKILL.md`, written atomically under `$DSH_HOME/skills/<slug>/`, where the `dsh-skill-filesystem` directory watcher picks it up without a restart.
+Row `quseit-skill-studio` provides conversational skill authoring (content title "QUSEIT Skill Studio", sidebar label 技能工作室). The cognitive compiler probes five dimensions and tracks coverage; choosing **Compile skill** makes a second host-side call to the configured default model to generate `SKILL.md`, written atomically under `$DSH_HOME/skills/<slug>/`, where the `dsh-skill-filesystem` directory watcher picks it up without a restart.
 
 - Disabling the row removes both the host routes and the studio UI; the store component is unaffected.
 - The model always follows the host **default model** setting; this row has no model configuration. When no default model is configured, the UI asks the user to choose one in Settings.
@@ -71,6 +81,7 @@ Row `quseit-skill-studio` provides conversational skill authoring. The cognitive
 
 ## Display names and icons
 
+- Current display names: carrier row "QUSEIT 技能中心" (`QUSEIT Skill Center`), store row "QUSEIT 技能商店" (`QUSEIT Skill Store`), studio row "QUSEIT 技能工作室" (`QUSEIT Skill Studio`).
 - Display names/descriptions live in each specifier's `locale/{en,zh}.json` (`meta.title` / `meta.description`). The host resolves `<specifier>/locale/en.json` per full specifier, so every toggleable entry owns its locale directory: `locale/`, `store/locale/`, and `studio/locale/`. Only language-id `.json` files may live there.
 - All three rows share `assets/icon.png` (500×500 PNG, ~16 KB, below the host's 256 KiB limit). The carrier declares `"icon": "assets/icon.png"` in its manifest; component rows resolve it through `./store/icon` and `./studio/icon`; `./icon` is also exported for direct icon-resource consumers.
 

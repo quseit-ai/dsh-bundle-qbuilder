@@ -5,9 +5,9 @@
 
 English | [中文](README.md)
 
-A pnpm-workspace monorepo for Quseit's site-customized [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) plugins: one plugin per package, and one package may contain several components that can be enabled or disabled individually in the DSH plugin manager. Dependency versions are centralized in the root `pnpm-workspace.yaml` catalog. Packages are `private: true` and distributed as tarballs built from this repository or attached to GitHub Releases.
+A pnpm-workspace monorepo for QUSEIT's site-customized [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) plugins: one plugin per package, and one package may contain several components that can be enabled or disabled individually in the DSH plugin manager. Dependency versions are centralized in the root `pnpm-workspace.yaml` catalog. Packages are `private: true` and distributed as tarballs built from this repository or attached to GitHub Releases.
 
-> **Scope:** this is Quseit's official site plugin. By default it connects to the Quseit SaaS platform (`https://api.quseit.cn`). The SaaS backend, account service, and operations platform are not part of this repository. Other deployments should replace the platform origin, organization code, and brand configuration as described in the [configuration reference](docs/configuration.md) (Chinese).
+> **Scope:** this is QUSEIT's official site plugin. By default it connects to the QUSEIT SaaS platform (`https://api.quseit.cn`). The SaaS backend, account service, and operations platform are not part of this repository. Other deployments should replace the platform origin, organization code, and brand (`auth`) configuration as described in the [configuration reference](docs/configuration.md) (Chinese).
 
 > English translations of the configuration, data/security, development, release, and documentation index are available under [`docs/en/`](docs/en/README.md). Architecture and migration guides are currently Chinese only; translation contributions are welcome.
 
@@ -19,7 +19,7 @@ A pnpm-workspace monorepo for Quseit's site-customized [DeepSeek Harness (DSH)](
 
 | Directory | Package | What it does |
 | --- | --- | --- |
-| [`plugins/quseit-agent/`](plugins/quseit-agent/README.en.md) | `dsh-quseit-agent` | Branding, skill store, AgentSpace, and skill studio in one bundle with three individually toggleable rows |
+| [`plugins/quseit-agent/`](plugins/quseit-agent/README.en.md) | `dsh-quseit-agent` | QUSEIT Skill Center: skill store (official hosted / private deployment), AgentSpace, and skill studio in one bundle with three individually toggleable rows; leaves the DSH sidebar logo and title untouched |
 
 ## Quick start
 
@@ -29,7 +29,7 @@ Requires Node.js ≥ 22.18 and pnpm ≥ 10 (`packageManager` is pinned to `pnpm@
 pnpm install          # prepare builds each plugin once
 pnpm run bundle       # build every plugin with tsdown
 pnpm run check        # TypeScript checks
-pnpm run test         # unit tests (184 total with the current workspace; no DSH runtime needed)
+pnpm run test         # unit tests (215 total with the current workspace; no DSH runtime needed)
 pnpm run verify       # package baseline, icon/exports, and vendored preset integrity
 pnpm run pack:all     # pnpm pack for each plugin; tarballs land in each plugin directory
 ```
@@ -57,7 +57,7 @@ Bump the package version before shipping new contents; the plugin manager caches
 
 ## Repository design
 
-- **One package, multiple components:** the `dsh-quseit-agent` patch inserts three rows. `quseit-skill-store` (`/store`) and `quseit-skill-studio` (`/studio`) are component rows that contribute host-side functionality only; the exact-package carrier row `quseit-agent` contributes the single browser bundle and registers the bundled `yao-meta-skill`. Browser surfaces mount and unmount from the `plugin-inventory` row state.
+- **One package, multiple components:** the `dsh-quseit-agent` patch inserts three rows. `quseit-skill-store` (`/store`, displayed as "QUSEIT Skill Store") and `quseit-skill-studio` (`/studio`, displayed as "QUSEIT Skill Studio") are component rows that contribute host-side functionality only; the exact-package carrier row `quseit-agent` (displayed as "QUSEIT Skill Center") contributes the single browser bundle and registers the bundled `yao-meta-skill`. Browser surfaces mount and unmount from the `plugin-inventory` row state. The plugin no longer replaces the DSH sidebar logo or title, and local plugin publishing is triggered from conversation via `/quseit-plugin-publish-to-hub` (or the `publish_plugin_to_store` tool).
 - **Formal package baseline:** `engines.dsh`, repository metadata, icons, bilingual locale files, README (Chinese and English), CHANGELOG, LICENSE, third-party notices, and tests. `pnpm run verify` and CI enforce the static baseline.
 - **Vendored client build preset:** `tools/client-bundle/` is a modified copy of the internal client preset from deepseek-harness. The exact baseline, recorded differences, and drift check live in [tools/client-bundle/upstream.json](tools/client-bundle/upstream.json) and [tools/client-bundle/verify.mjs](tools/client-bundle/verify.mjs).
 

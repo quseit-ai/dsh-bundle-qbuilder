@@ -5,9 +5,9 @@
 
 [English](README.en.md) | 中文
 
-Quseit 站点定制的 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 插件 monorepo：pnpm workspace，一个插件一个子包（一个包内可含多个可在插件管理器里按行启停的组件），依赖版本全部收敛在根 `pnpm-workspace.yaml` 的 catalog。包默认 `private: true`，以仓库构建的 tarball / GitHub Release 附件分发。
+QUSEIT 站点定制的 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 插件 monorepo：pnpm workspace，一个插件一个子包（一个包内可含多个可在插件管理器里按行启停的组件），依赖版本全部收敛在根 `pnpm-workspace.yaml` 的 catalog。包默认 `private: true`，以仓库构建的 tarball / GitHub Release 附件分发。
 
-> **定位说明**：本仓库是 Quseit 官方站点插件，默认连接 Quseit SaaS（`https://api.quseit.cn`）；SaaS 后端、账号服务与运营平台不在本仓库内。外部部署请按 [配置参考](docs/configuration.md) 替换平台地址、组织码与品牌配置后再使用。
+> **定位说明**：本仓库是 QUSEIT 官方站点插件，默认连接 QUSEIT SaaS（`https://api.quseit.cn`）；SaaS 后端、账号服务与运营平台不在本仓库内。外部部署请按 [配置参考](docs/configuration.md) 替换平台地址、组织码与品牌（`auth`）配置后再使用。
 
 > 仓库目录名沿用历史 `dsh-bundle-qbuilder`；根包名是 `dsh-site-plugins`。旧包名的迁移步骤见 [docs/migrations.md](docs/migrations.md)。
 
@@ -19,7 +19,7 @@ Quseit 站点定制的 [DeepSeek Harness（DSH）](https://github.com/deepseek-a
 
 | 目录 | 包 | 说明 |
 | --- | --- | --- |
-| [`plugins/quseit-agent/`](plugins/quseit-agent/README.md) | `dsh-quseit-agent` | 品牌 + 技能商店 + 智空间 + 技能工作室，单包三行按组件启停 |
+| [`plugins/quseit-agent/`](plugins/quseit-agent/README.md) | `dsh-quseit-agent` | QUSEIT 技能中心：技能商店（官方托管 / 私有部署）+ 智空间 + 技能工作室，单包三行按组件启停；不替换 DSH 侧栏 Logo 与标题 |
 
 ## 快速开始
 
@@ -48,7 +48,7 @@ pnpm run pack:all     # 各插件 pnpm pack，tarball 落在各自插件目录
 
 ## 结构要点
 
-- **单包多组件**：`dsh-quseit-agent` 一条 patch 三行——`quseit-skill-store`（`/store`）与 `quseit-skill-studio`（`/studio`）两个组件行只贡献宿主半边；`quseit-agent` 承载行使用精确包名，唯一贡献浏览器 bundle，并注册内置 `yao-meta-skill`。浏览器界面按 `plugin-inventory` 行状态动态挂载。
+- **单包多组件**：`dsh-quseit-agent` 一条 patch 三行——`quseit-skill-store`（`/store`，显示名「QUSEIT 技能商店」）与 `quseit-skill-studio`（`/studio`，显示名「QUSEIT 技能工作室」）两个组件行只贡献宿主半边；`quseit-agent` 承载行（显示名「QUSEIT 技能中心」）使用精确包名，唯一贡献浏览器 bundle，并注册内置 `yao-meta-skill`。浏览器界面按 `plugin-inventory` 行状态动态挂载；插件不再替换 DSH 侧栏 Logo 与标题，本地插件发布通过对话命令 `/quseit-plugin-publish-to-hub`（或 `publish_plugin_to_store` 工具）触发。
 - **正式包基线**：插件带 `engines.dsh`、仓库元数据、图标、双语 locale、README、CHANGELOG、LICENSE 与测试；`pnpm run verify` 与 CI 强制检查。新增插件按同一基线创建，步骤与清单见[开发指南](docs/development.md#新增插件)。
 - **共享客户端构建预设**：`tools/client-bundle/` 是从 deepseek-harness vendor 的副本，真实基线、已知差异与同步校验见 [tools/client-bundle/upstream.json](tools/client-bundle/upstream.json) 和[开发指南](docs/development.md#vendored-client-构建预设)。
 

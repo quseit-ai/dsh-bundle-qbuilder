@@ -17,9 +17,9 @@ QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 | 行 id | 入口 | 宿主职责 | 浏览器 UI |
 | --- | --- | --- | --- |
-| `quseit-skill-store` | `dsh-quseit-agent/store` | 品牌注入、技能商店（SaaS 打包/购买/安装、网络设置、记住登录）、智空间入口 | 侧栏品牌位 + 设置页技能商店分区 |
-| `quseit-skill-studio` | `dsh-quseit-agent/studio` | 技能工作室：对话式认知编译器、二次调默认模型生成 `SKILL.md`、原子写入 `$DSH_HOME/skills` | 侧栏工作室面板（聊天 + 追问卡 + 覆盖率） |
-| `quseit-agent`（承载行） | `dsh-quseit-agent` | 注册内置的 `yao-meta-skill` 技能；仅贡献唯一浏览器 bundle | 关闭 = 全部浏览器界面消失、内置技能注册停止；组件行的宿主路由继续运行 |
+| `quseit-skill-store` | `dsh-quseit-agent/store` | 技能商店（官方托管 / 私有部署双后端、插件商店、网络设置、记住登录）、智空间入口，以及供宿主读取的 `dshxBrand` 账号快照（不替换侧栏 Logo/标题） | 设置页「技能商店」分区（标题「QUSEIT 技能商店」；技能/插件 Tab、后端切换、私有部署地址） |
+| `quseit-skill-studio` | `dsh-quseit-agent/studio` | 技能工作室：对话式认知编译器、二次调默认模型生成 `SKILL.md`、原子写入 `$DSH_HOME/skills` | 侧栏「技能工作室」面板（内容区标题「QUSEIT 技能工作室」：聊天 + 追问卡 + 覆盖率） |
+| `quseit-agent`（承载行） | `dsh-quseit-agent` | 注册内置的 `yao-meta-skill` 技能；仅贡献唯一浏览器 bundle | 插件管理器显示名「QUSEIT 技能中心」；关闭 = 全部浏览器界面消失、内置技能注册停止；组件行的宿主路由继续运行 |
 
 浏览器半边按 `plugin-inventory` 行状态动态挂载（`src/client/enablement.ts`），`plugin-manager/changed` 事件驱动刷新；清单读取失败时保守全挂。单独关闭组件行只停该组件的宿主路由与界面。
 
@@ -39,7 +39,7 @@ QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 | 行 | 配置键 | 默认值 |
 | --- | --- | --- |
 | `quseit-skill-store` | `brand.brandFile` | `$DSH_HOME/brand.yml`（不存在时使用包内 `brand.yml` 与代码默认值） |
-| | `store.backend` | `quseit`（可选 `skillhub`） |
+| | `store.backend` | `quseit`（官方托管，默认）/ `skillhub`（私有部署） |
 | | `store.apiBaseUrl` / `store.orgCode` | `https://api.quseit.cn` / `QUSEIT66` |
 | | `store.skillHubBaseUrl` | `http://127.0.0.1:8000` |
 | | `store.storeDir` / `store.pluginDir` | `$DSH_HOME/store-skills` / `$DSH_HOME/store-plugins` |
@@ -54,13 +54,23 @@ QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 | | `timeoutMs` | `120000` |
 | `quseit-agent` | 无配置 | — |
 
-技能商店登录弹窗里的设置入口可查看生效的平台地址并保存运行时覆盖，覆盖保存在宿主存储中，优先级高于 `store.apiBaseUrl`；清空即恢复配置默认值。切换平台地址会清除上一地址的账号会话与记住的凭据。令牌与密码只保存在宿主侧，详见 [数据与安全](../../docs/data-and-security.md)。
+设置页「技能商店」分区支持官方托管（`quseit`）与私有部署（`skillhub`）双后端、插件安装与卸载；登录弹窗里的设置入口可查看生效的平台地址并保存运行时覆盖，清空即恢复配置默认值。令牌与密码只保存在宿主侧，详见 [数据与安全](../../docs/data-and-security.md)。
+
+## 技能商店（quseit-skill-store）
+
+设置页「技能商店」分区（页面标题「QUSEIT 技能商店」，导航标签「技能商店」）提供技能与插件两个 Tab，可浏览组织库并直接安装/卸载：
+
+- 后端在页面顶部切换：**官方托管**（`store.backend = quseit`，默认）或**私有部署**（`store.backend = skillhub`）。选择「私有部署」必须先填写以 `http://` 或 `https://` 开头的私有部署 API 地址，校验通过后才切换并保存；页面会展示当前私有部署地址并支持「修改地址」。
+- 登录弹窗内的齿轮可查看并保存当前后端的运行时地址覆盖（`/api/skills/network`）；切换到不同地址会清除该后端旧会话（官方托管还会清除记住的凭据）。
+- 插件安装/卸载依赖宿主可选服务 `pluginManager.installBundle/removeBundle`（DSH 插件）与 `qbuilderExtensionInstaller`（QBUILDER 插件）；插件缓存位于 `store.pluginDir`。
+- 本地插件发布不在设置页展示组件，改为在对话中通过 `/quseit-plugin-publish-to-hub <dir> [--category=<key>] [--yes]` 命令或 `publish_plugin_to_store` 工具触发；`plugin_market` 工具可浏览插件市场。
+- 插件不替换 DeepSeek Harness 侧栏左上角的 Logo 与标题；`brand.yml` 的 `auth` 配置仍供宿主读取（如智空间入口），`product.name` / `product.replace_logo` 仅为兼容保留。
 
 ## 技能工作室（quseit-skill-studio）
 
 ![技能工作室界面：左侧对话，右侧五个维度的覆盖率](../../docs/assets/screenshots/skill-studio.png)
 
-行 `quseit-skill-studio` 提供对话式技能创建：认知编译器在 5 个维度上追问并跟踪覆盖率，点击「编译技能」后由宿主二次调用默认模型生成 `SKILL.md`，原子写入 `$DSH_HOME/skills/<slug>/`，`dsh-skill-filesystem` 的目录 watch 立即发现，无需重启。
+行 `quseit-skill-studio` 提供对话式技能创建（内容区标题「QUSEIT 技能工作室」，侧栏导航为「技能工作室」）：认知编译器在 5 个维度上追问并跟踪覆盖率，点击「编译技能」后由宿主二次调用默认模型生成 `SKILL.md`，原子写入 `$DSH_HOME/skills/<slug>/`，`dsh-skill-filesystem` 的目录 watch 立即发现，无需重启。
 
 - 关闭该行：宿主路由与工作室界面一起消失，商店组件不受影响。
 - 模型：始终跟随「默认模型」设置，本行没有模型配置；未配置时界面提示先到设置中选择模型。
@@ -69,6 +79,7 @@ QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 ## 显示名与图标
 
+- 当前显示名：承载行「QUSEIT 技能中心」（`QUSEIT Skill Center`）、商店行「QUSEIT 技能商店」（`QUSEIT Skill Store`）、工作室行「QUSEIT 技能工作室」（`QUSEIT Skill Studio`）。
 - 行显示名/描述在各自的 `locale/{en,zh}.json`（`meta.title`/`meta.description`）。宿主按完整 specifier 解析 `<specifier>/locale/en.json`，因此每个可切换入口独占一个 locale 目录：`locale/`、`store/locale/`、`studio/locale/`；目录内只允许语言 id 文件名，不能放其他 `.json`。
 - 三行共用站点图标 `assets/icon.png`（500×500 PNG，16 KB，低于宿主 256 KiB 上限）。承载行通过清单 `"icon": "assets/icon.png"` 声明，组件行通过 `./store/icon`、`./studio/icon` 导出解析；`./icon` 同时供直接按图标资源引用的场景使用。
 
