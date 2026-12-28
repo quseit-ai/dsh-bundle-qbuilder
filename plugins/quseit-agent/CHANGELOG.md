@@ -2,6 +2,19 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.18] - 2026-12-28
+
+### Changed
+
+- 插件管理器展示名称与描述更新：承载行名称由「Quseit Agent」改为「QUSEIT 技能中心」，描述改为「QUSEIT 技能中心插件是一套完整的技能套件，由 QUSEIT 技能商店与技能工作室组成，帮助你便捷地构建和发布自己的技能与插件，支持发布至官方托管或私有部署的技能商店。技能工作室用法及技能商店使用方法，请访问 https://www.quseit.cn 查看。」；组件标题与描述中的 `Quseit` 统一为大写 `QUSEIT`（英文界面为 `QUSEIT Skill Center` / `QUSEIT Skill Store` / `QUSEIT Skill Studio`）。
+- 设置→技能商店页面的标题由「QUSEIT 技能中心」改为「QUSEIT 技能商店」（英文界面为 `QUSEIT Skill Store`）；页面说明文案改为「浏览组织技能/插件库，可在列表中直接安装或卸载技能/插件。如需官方托管或私有部署，请访问 https://www.quseit.cn。」。
+- 技能工作室内容区标题由「技能工作室」改为「QUSEIT 技能工作室」（英文界面为 `QUSEIT Skill Studio`），侧栏导航名称保持「技能工作室」；说明文案改为「描述你想创建的技能，认知编译器会追问几个关键问题，随后将 SKILL.md 写入你的技能库。使用详情请访问 https://www.quseit.cn。」。
+- 隐藏插件 Tab 下的「发布本地插件」组件（`localPluginPublish` 能力关闭）；本地插件改由对话中的 `/quseit-plugin-publish-to-hub` 命令或 `publish_plugin_to_store` 工具触发发布（既有能力，路由保留）。
+- 商店设置页中文导航标签由「Q智汇」改为「技能商店」。
+- 商店后端展示名称调整：`quseit` 显示为「官方托管」，`skillhub` 显示为「私有部署」（英文界面为 `Official hosted` / `Private deployment`）。
+- 选择「私有部署」时弹出私有部署地址输入框，提示文案为「请填写私有部署的 QUSEIT 技能商店 API 地址（需以 http:// 或 https:// 开头）。你可使用管理员账号登录私有部署的技能商店，在系统设置中查看该地址。」，必须填写以 `http://` 或 `https://` 开头的地址，非空且校验通过后才切换后端并保存；私有部署模式下设置页展示当前地址并提供「修改地址」。
+- `POST /api/skills/backend` 支持可选 `apiBaseUrl`（非空且为 http(s) URL 才接受），并在响应中返回当前生效地址、默认地址、是否覆盖以及两个后端的地址快照，供设置页回显；新增 `test/backend-address.test.mjs` 覆盖私有部署地址校验。
+
 ## [0.2.17] - 2026-12-28
 
 ### Changed

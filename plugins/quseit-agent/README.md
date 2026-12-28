@@ -4,7 +4,7 @@
 
 [English](README.en.md) | 中文
 
-Quseit 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：一个 tarball 安装，在 DSH 插件管理界面按组件行启停。包默认 `private: true`，以仓库构建的 tarball / GitHub Release 附件分发，不发布到 npm。默认连接 Quseit SaaS 平台，后端不在本仓库内；其他部署需自行替换平台配置。
+QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：一个 tarball 安装，在 DSH 插件管理界面按组件行启停。包默认 `private: true`，以仓库构建的 tarball / GitHub Release 附件分发，不发布到 npm。默认连接 QUSEIT SaaS 平台，后端不在本仓库内；其他部署需自行替换平台配置。
 
 - 包名：`dsh-quseit-agent`
 - 版本：见 `package.json`，变更见 [CHANGELOG.md](CHANGELOG.md)

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Quseit Agent",
-    "description": "Browser surfaces of the Quseit plugin. Switching this row off removes every browser surface while host components keep running."
+    "title": "QUSEIT Skill Center",
+    "description": "The QUSEIT Skill Center plugin is a complete skill suite made up of the QUSEIT skill store and skill studio, helping you build and publish your own skills and plugins, with support for publishing to official hosted or private deployment skill stores. For skill studio usage and skill store instructions, see https://www.quseit.cn."
   }
 }

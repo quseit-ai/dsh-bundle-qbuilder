@@ -1,7 +1,7 @@
 export const en = {
   panel: 'Skill Studio',
-  title: 'Skill Studio',
-  intro: 'Describe the skill you want. The compiler asks a few questions, then writes SKILL.md into your skill library.',
+  title: 'QUSEIT Skill Studio',
+  intro: 'Describe the skill you want. The compiler asks a few questions, then writes SKILL.md into your skill library. For details, see https://www.quseit.cn.',
   welcome: 'Tell me what you want the Agent to learn, and I will turn it into a skill.',
   placeholder: 'Describe the skill you want to build…',
   send: 'Send',
@@ -52,8 +52,8 @@ export type StudioKey = keyof typeof en
 
 export const zh: Record<StudioKey, string> = {
   panel: '技能工作室',
-  title: '技能工作室',
-  intro: '描述你想创建的技能。认知编译器会追问几个关键问题，然后把 SKILL.md 写进你的技能库。',
+  title: 'QUSEIT 技能工作室',
+  intro: '描述你想创建的技能，认知编译器会追问几个关键问题，随后将 SKILL.md 写入你的技能库。使用详情请访问 https://www.quseit.cn。',
   welcome: '告诉我你想让 Agent 学会做什么，我会把它整理成技能。',
   placeholder: '描述你想创建的技能……',
   send: '发送',

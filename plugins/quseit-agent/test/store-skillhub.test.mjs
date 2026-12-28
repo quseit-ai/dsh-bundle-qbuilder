@@ -87,7 +87,7 @@ test('SkillHubBackend logs in with a cookie and verifies through /auth/me', asyn
       agentSpace: false,
       submitReview: false,
       pluginPublish: true,
-      localPluginPublish: true,
+      localPluginPublish: false,
       pluginInstall: true,
     })
     const account = await backend.login('dev@example.com', 'pw')

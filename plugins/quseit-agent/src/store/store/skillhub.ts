@@ -34,7 +34,7 @@ const CAPS: StoreCapabilities = {
   agentSpace: false,
   submitReview: false,
   pluginPublish: true,
-  localPluginPublish: true,
+  localPluginPublish: false,
   pluginInstall: true,
 }
 

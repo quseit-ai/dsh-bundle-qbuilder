@@ -50,15 +50,15 @@
 - **会话令牌**保存在宿主侧 `skill_store` 存储域的 `account` 记录中（含 refresh token），access token 另有一份在宿主凭据库。host 路由返回给浏览器的账号状态只有 `linked`、`email`、`expiresAt` 等，不包含令牌；源码注释明确要求 tokens never reach the browser。
 - **记住的密码**是显式 opt-in，保存在宿主凭据库而非存储域；邮箱在存储域。它不是「永不过期登录」：退出登录只清会话令牌，记住的邮箱密码保留用于下次预填；取消勾选会立即清除，切换平台地址会同时清除旧地址的会话与记住凭据。由环境提供的凭据可能无法被 `unset`，此时本地账号记录/邮箱已清空，不再用于商店请求。
 - **切换平台地址**（运行时网络覆盖变为不同源站）会删除旧账号记录、尝试清除 `tokenRef`，并清除记住的凭据，避免把令牌或密码带给另一个平台。地址未变不会清除。
-- **SkillHub 会话**只保存服务端下发的 `skillhub_session` Cookie，不保存密码；写请求带 `X-SkillHub: 1`，401 或切换 SkillHub 源站即清除；SkillHub 无 Bearer/刷新令牌，也不提供记住密码。
+- **SkillHub（界面「私有部署」）会话**只保存服务端下发的 `skillhub_session` Cookie，不保存密码；写请求带 `X-SkillHub: 1`，401 或切换 SkillHub 源站即清除；SkillHub 无 Bearer/刷新令牌，也不提供记住密码。
 - 登录限流键是远端地址的 SHA-256，不是明文 IP。
 
 ## 出站网络
 
 | 触发 | 目标 | 受哪个配置控制 |
 | --- | --- | --- |
-| 技能商店登录、令牌续期、发布/提交审核、读取组织库/我的技能、购买报价、安装下载等（Quseit 后端） | 生效的 SaaS 源站，默认 `https://api.quseit.cn`，接口在 `/api/v1/…` | `store.backend` 为 `quseit`；源站由 `store.apiBaseUrl` 与 Quseit 运行时网络覆盖决定 |
-| 技能/插件商店登录、列表、发布原始 ZIP、下载（SkillHub 后端） | 生效的 SkillHub 源站，默认 `http://127.0.0.1:8000`，接口在 `/api/v1/…` | `store.backend` 为 `skillhub`；源站由 `store.skillHubBaseUrl` 与 SkillHub 运行时网络覆盖决定 |
+| 技能商店登录、令牌续期、发布/提交审核、读取组织库/我的技能、购买报价、安装下载等（官方托管 / Quseit 后端） | 生效的 SaaS 源站，默认 `https://api.quseit.cn`，接口在 `/api/v1/…` | `store.backend` 为 `quseit`；源站由 `store.apiBaseUrl` 与 Quseit 运行时网络覆盖决定 |
+| 技能/插件商店登录、列表、发布原始 ZIP、下载（私有部署 / SkillHub 后端） | 生效的私有部署源站，默认 `http://127.0.0.1:8000`，接口在 `/api/v1/…` | `store.backend` 为 `skillhub`；源站由 `store.skillHubBaseUrl`、设置页填写的私有部署地址与 SkillHub 运行时网络覆盖决定 |
 | 智空间状态检查、SSO 入口、推送本地技能 | 同上默认源站 | 商店行已挂载时复用商店的生效客户端；仅挂载智空间时用 `agentSpace.apiBaseUrl` |
 | 技能工作室对话与编译 | 宿主当前「默认模型」对应的模型提供方 | DSH 的 `llm` 服务与默认模型设置；本插件不保存模型密钥、不单独配置模型 |
 | 点击登录弹窗的注册链接 | 浏览器跳转到生效平台地址（Quseit 附带 `?redirect=register`，SkillHub 为 `/register`） | 与当前后端生效源站一致；不再由 `brand.yml` 的 `skills_store_home_url` 决定 |

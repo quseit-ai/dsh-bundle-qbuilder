@@ -55,9 +55,9 @@
 | `store.loginRateLimitWindowMs` | 正整数 | `60000` | 失败登录计数窗口（毫秒） |
 | `store.loginRateLimitMaxAttempts` | 正整数 | `10` | 每个远端地址在窗口内允许的失败登录次数，超出返回限流错误；只有平台明确拒绝才计失败 |
 
-**运行时网络覆盖**：登录弹窗的设置入口（齿轮）读写 `/api/skills/network`，作用于当前商店后端。Quseit 的 `apiBaseUrl` 规范化为 `http(s)` 源站、去掉尾部斜杠，存于 `skill_store` 存储域的 global `network.apiBaseUrl`；SkillHub 使用独立的 `skillhubNetwork.apiBaseUrl`，默认 `store.skillHubBaseUrl`；留空恢复配置默认值。**修改为不同地址会清除该后端旧账号会话**（Quseit 还会清除记住的凭据）；地址未变则保留。商店设置页顶部可切换 `store.backend`，切换写入 global `backend`，各后端会话互不影响。
+**运行时网络覆盖**：登录弹窗的设置入口（齿轮）读写 `/api/skills/network`，作用于当前商店后端。Quseit 的 `apiBaseUrl` 规范化为 `http(s)` 源站、去掉尾部斜杠，存于 `skill_store` 存储域的 global `network.apiBaseUrl`；SkillHub 使用独立的 `skillhubNetwork.apiBaseUrl`，默认 `store.skillHubBaseUrl`；留空恢复配置默认值。**修改为不同地址会清除该后端旧账号会话**（Quseit 还会清除记住的凭据）；地址未变则保留。商店设置页顶部可切换 `store.backend`：`quseit` 展示为「官方托管」、`skillhub` 展示为「私有部署」；选择「私有部署」会要求先填写以 `http://` 或 `https://` 开头的私有部署地址，校验通过后才切换并写入 global `backend` 与 `skillhubNetwork.apiBaseUrl`（`POST /api/skills/backend` 可同时携带 `apiBaseUrl`，非空且为 http(s) URL 才接受，响应额外返回 `apiBaseUrl`/`defaultApiBaseUrl`/`overridden` 与两个后端的 `addresses`）。私有部署模式下设置页展示当前地址并提供「修改地址」，各后端会话互不影响。
 
-**插件商店与本地发布**：设置页提供技能/插件两个 Tab，支持从当前后端安装/卸载 DSH 与 QBUILDER 插件，以及预览并发布本地插件目录（自动识别 `extension.json` / 扩展形态 `manifest.json` / `package.json` 的 `dsh.bundle` / `plugin.json`）。DSH 插件经宿主可选服务 `pluginManager.installBundle/removeBundle` 安装/卸载；QBUILDER 插件需要宿主注入可选适配器服务 `qbuilderExtensionInstaller`（`install({directory, extensionId, manifest})` / `remove({extensionId})`），缺失时返回结构化错误，不直接写 QBuilder 状态目录。对话工具新增 `plugin_market` 与 `publish_plugin_to_store`，斜杠命令新增 `/quseit-plugin-publish-to-hub <dir> [--category=<key>] [--yes]`；技能商店仍保留既有工具与命令。
+**插件商店与本地发布**：设置页提供技能/插件两个 Tab，支持从当前后端安装/卸载 DSH 与 QBUILDER 插件；设置页不再展示「发布本地插件」入口（`localPluginPublish` 能力关闭），本地插件改为在对话中通过 `/quseit-plugin-publish-to-hub <dir> [--category=<key>] [--yes]` 命令或 `publish_plugin_to_store` 工具预览并发布（自动识别 `extension.json` / 扩展形态 `manifest.json` / `package.json` 的 `dsh.bundle` / `plugin.json`）。DSH 插件经宿主可选服务 `pluginManager.installBundle/removeBundle` 安装/卸载；QBUILDER 插件需要宿主注入可选适配器服务 `qbuilderExtensionInstaller`（`install({directory, extensionId, manifest})` / `remove({extensionId})`），缺失时返回结构化错误，不直接写 QBuilder 状态目录。对话工具另有 `plugin_market` 与 `publish_plugin_to_store`，技能商店仍保留既有工具与命令。
 
 ### `agentSpace`
 

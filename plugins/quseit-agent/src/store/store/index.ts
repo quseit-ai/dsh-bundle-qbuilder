@@ -609,7 +609,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       agentSpace: true,
       submitReview: true,
       pluginPublish: true,
-      localPluginPublish: true,
+      localPluginPublish: false,
       pluginInstall: true,
     },
     defaultApiBaseUrl,

@@ -1,8 +1,8 @@
 /** Skill store copy; `en` is the source of truth for the key set. */
 export const en = {
-  title: 'QUSEIT Skill Center',
+  title: 'QUSEIT Skill Store',
   sectionLabel: 'Q Hub',
-  intro: 'Browse the organization skill library, then install or uninstall a skill from its row.',
+  intro: 'Browse the organization skill and plugin library, and install or uninstall a skill or plugin directly from its row. For official hosted or private deployment, see https://www.quseit.cn.',
   search: 'Search skills',
   refresh: 'Refresh',
   install: 'Install',
@@ -45,7 +45,7 @@ export const en = {
   backendQuseit: 'Official hosted',
   backendSkillhub: 'Private deployment',
   privateAddressTitle: 'Private deployment address',
-  privateAddressIntro: 'Enter the private deployment server address. It must start with http:// or https://.',
+  privateAddressIntro: 'Enter the private deployment QUSEIT skill store API address (it must start with http:// or https://). You can sign in to the private deployment skill store with an administrator account and view it in system settings.',
   privateAddressLabel: 'Private deployment address',
   privateAddressPlaceholder: 'Address starting with http:// or https://',
   privateAddressRequired: 'Enter the private deployment address.',
@@ -76,9 +76,9 @@ export const en = {
 export type SkillStoreKey = keyof typeof en
 
 export const zh: Record<SkillStoreKey, string> = {
-  title: 'QUSEIT技能中心',
-  sectionLabel: 'Q智汇',
-  intro: '浏览组织技能库，在列表中直接安装或卸载技能。',
+  title: 'QUSEIT 技能商店',
+  sectionLabel: '技能商店',
+  intro: '浏览组织技能/插件库，可在列表中直接安装或卸载技能/插件。如需官方托管或私有部署，请访问 https://www.quseit.cn。',
   search: '搜索技能',
   refresh: '刷新',
   install: '安装',
@@ -121,7 +121,7 @@ export const zh: Record<SkillStoreKey, string> = {
   backendQuseit: '官方托管',
   backendSkillhub: '私有部署',
   privateAddressTitle: '私有部署地址',
-  privateAddressIntro: '请填写私有部署服务地址，需以 http:// 或 https:// 开头。',
+  privateAddressIntro: '请填写私有部署的 QUSEIT 技能商店 API 地址（需以 http:// 或 https:// 开头）。你可使用管理员账号登录私有部署的技能商店，在系统设置中查看该地址。',
   privateAddressLabel: '私有部署地址',
   privateAddressPlaceholder: '以 http:// 或 https:// 开头的网址',
   privateAddressRequired: '请填写私有部署地址。',

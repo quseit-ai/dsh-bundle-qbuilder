@@ -4,7 +4,7 @@
 
 English | [中文](README.md)
 
-Quseit's site-customized plugin for DeepSeek Harness (DSH), packaged as **one bundle with multiple components**: install a single tarball, then enable or disable its component rows in the DSH plugin manager. The package is `private: true` and distributed as tarballs built from this repository or attached to GitHub Releases; it is not published to npm. It connects to the Quseit SaaS platform by default, whose backend is not in this repository; other deployments must supply their own platform configuration.
+QUSEIT's site-customized plugin for DeepSeek Harness (DSH), packaged as **one bundle with multiple components**: install a single tarball, then enable or disable its component rows in the DSH plugin manager. The package is `private: true` and distributed as tarballs built from this repository or attached to GitHub Releases; it is not published to npm. It connects to the QUSEIT SaaS platform by default, whose backend is not in this repository; other deployments must supply their own platform configuration.
 
 - Package: `dsh-quseit-agent`
 - Version: see `package.json`; history in [CHANGELOG.md](CHANGELOG.md) (Chinese)

@@ -374,7 +374,7 @@ const DEFAULT_CAPABILITIES: StoreCapabilities = {
   agentSpace: true,
   submitReview: true,
   pluginPublish: true,
-  localPluginPublish: true,
+  localPluginPublish: false,
   pluginInstall: true,
 }
 
