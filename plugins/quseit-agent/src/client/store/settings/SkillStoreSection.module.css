@@ -47,6 +47,11 @@
   min-width: 0;
 }
 
+.headingAction {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Signed-out face: the store explains itself and offers one door in. */
 .locked {
   display: flex;
