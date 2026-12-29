@@ -16,6 +16,7 @@ import {
   extractSkill,
   packSkill,
   readManifest,
+  resolveSkillRoot,
   SAAS_ACCOUNT_SERVICE,
   SaasClient,
   SaasError,
@@ -763,10 +764,12 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     await mkdir(temp, { recursive: true, mode: 0o700 })
     try {
       await extractSkill(zip, temp)
-      const manifest = await readManifest(temp)
+      const root = await resolveSkillRoot(temp)
+      const manifest = await readManifest(root)
       const target = join(config.storeDir, manifest.slug)
       await rm(target, { recursive: true, force: true })
-      await rename(temp, target)
+      await rename(root, target)
+      await rm(temp, { recursive: true, force: true })
       const record: Installation = {
         skillId: id,
         slug: manifest.slug,
@@ -1110,7 +1113,11 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   route('POST', 'install', async (req, res) => {
     const body = await readJson(req, config.maxBodyBytes)
     const id = requireField(body, 'id')
-    const version = requireField(body, 'version')
+    const backendId = activeBackendId()
+    // SkillHub addresses the archive by id alone; its library may omit a version.
+    const version = backendId === 'skillhub'
+      ? (typeof body.version === 'string' ? body.version : '')
+      : requireField(body, 'version')
     const kindRaw = typeof body.kind === 'string' ? body.kind.toUpperCase() : 'SKILL'
     sendJson(res, 200, await installSkill(id, version, undefined, kindRaw === 'PLUGIN' ? 'PLUGIN' : 'SKILL'))
   })
@@ -1147,8 +1154,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   route('POST', 'plugin-install', async (req, res) => {
     const body = await readJson(req, config.maxBodyBytes)
     const id = requireField(body, 'id')
-    const version = requireField(body, 'version')
     const backendId = activeBackendId()
+    const version = backendId === 'skillhub'
+      ? (typeof body.version === 'string' ? body.version : '')
+      : requireField(body, 'version')
     sendJson(res, 200, await installPluginFromStore(id, version, backendId))
   })
 

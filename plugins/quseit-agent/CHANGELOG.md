@@ -2,6 +2,13 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.23] - 2026-12-29
+
+### Fixed
+
+- 修复切换到「私有部署」后技能/插件安装按钮置灰不可用的问题：SkillHub 列表返回数字 `id`，客户端只接受字符串导致 `id` 为空；现在数字与字符串 id 均转成文本，私有部署行也不再强制要求 `version`（SkillHub 仅按 id 下载），宿主安装路由同样允许私有部署省略版本。
+- 修复私有部署（SkillHub）归档安装失败：解压时跳过显式目录条目（如 `agents/`）而不是写成文件（否则后续 `mkdir` 报 `EEXIST`）；技能与插件归档若带单个顶层目录（如 `<slug>/SKILL.md`）会自动定位其根目录（`resolveSkillRoot` / `findPackageRoot`）；新增 `test/archive-extract.test.mjs` 覆盖嵌套归档与目录条目。
+
 ## [0.2.22] - 2026-12-29
 
 ### Added

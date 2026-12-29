@@ -242,21 +242,29 @@ function text(record: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? value : ''
 }
 
+/** String or finite-number identifier as text; SkillHub returns numeric ids. */
+function identifier(record: Record<string, unknown>, key: string): string {
+  const value = record[key]
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
 function latestVersion(entry: Record<string, unknown>): string {
   const versions = entry.versions
   if (!Array.isArray(versions) || versions.length === 0) return ''
   const last = asRecord(versions[versions.length - 1])
-  return text(last, 'version')
+  return identifier(last, 'version')
 }
 
 function toLibrary(value: unknown, pricing = true): LibraryEntry[] {
   return asList(value)
     .map(entry => ({
-      id: text(entry, 'id'),
+      id: identifier(entry, 'id'),
       slug: text(entry, 'slug') || text(entry, 'name'),
       name: text(entry, 'name') || text(entry, 'slug'),
       description: text(entry, 'description'),
-      version: text(entry, 'version') || latestVersion(entry),
+      version: identifier(entry, 'version') || latestVersion(entry),
       purchased: !pricing || entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
     }))
     .filter(entry => entry.slug !== '')
@@ -265,11 +273,11 @@ function toLibrary(value: unknown, pricing = true): LibraryEntry[] {
 function toPlugins(value: unknown, pricing: boolean): PluginEntry[] {
   return asList(value)
     .map(entry => ({
-      id: text(entry, 'id'),
+      id: identifier(entry, 'id'),
       slug: text(entry, 'slug') || text(entry, 'name'),
       name: text(entry, 'name') || text(entry, 'slug'),
       description: text(entry, 'description'),
-      version: text(entry, 'version') || latestVersion(entry),
+      version: identifier(entry, 'version') || latestVersion(entry),
       pluginType: text(entry, 'plugin_type').toUpperCase() || text(entry, 'pluginType').toUpperCase(),
       purchased: !pricing || entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
     }))
@@ -972,7 +980,10 @@ export function SkillStoreSection(props: StoreProps) {
                             const badge = row.installed === undefined
                               ? (row.purchased || !capabilities.pricing ? null : strings.purchaseRequired)
                               : strings.badgeInstalled
-                            const installable = (row.purchased || !capabilities.pricing) && row.id !== '' && row.version !== ''
+                            // SkillHub downloads address the archive by id only, so its
+                            // rows stay installable even when no version is echoed.
+                            const versionKnown = capabilities.backend === 'skillhub' || row.version !== ''
+                            const installable = (row.purchased || !capabilities.pricing) && row.id !== '' && versionKnown
                             return (
                               <li key={row.slug} className={css.rowCard}>
                                 <div className={css.rowIdentity}>
@@ -1041,8 +1052,9 @@ export function SkillStoreSection(props: StoreProps) {
                             const badge = row.installed === undefined
                               ? (row.purchased || !capabilities.pricing ? null : strings.purchaseRequired)
                               : strings.badgeInstalled
+                            const versionKnown = capabilities.backend === 'skillhub' || row.version !== ''
                             const installable = capabilities.pluginInstall
-                              && (row.purchased || !capabilities.pricing) && row.id !== '' && row.version !== ''
+                              && (row.purchased || !capabilities.pricing) && row.id !== '' && versionKnown
                             return (
                               <li key={row.slug} className={css.rowCard}>
                                 <div className={css.rowIdentity}>

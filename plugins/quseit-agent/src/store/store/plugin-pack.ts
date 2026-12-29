@@ -253,6 +253,9 @@ export async function extractPackage(zip: Uint8Array, target: string, limits: Pa
     if (path.includes('\\') || path.includes('..') || path.startsWith('/') || /^[A-Za-z]:/u.test(path)) {
       throw new Error(`Archive entry is not safe to extract: ${path}`)
     }
+    // Explicit directory entries (`agents/`) are created by their files below;
+    // writing them as files would make later mkdir calls fail with EEXIST.
+    if (path.endsWith('/')) continue
     const absolute = join(target, path.split('/').join(sep))
     await mkdir(join(absolute, '..'), { recursive: true })
     await writeFile(absolute, entries[path]!)
