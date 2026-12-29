@@ -439,6 +439,8 @@ export function SkillStoreSection(props: StoreProps) {
   const [installedList, setInstalledList] = useState<InstallationView[]>([])
   const [message, setMessage] = useState<Message | undefined>(undefined)
   const [busy, setBusy] = useState(false)
+  /** Row currently running an install/uninstall action (`skill:<slug>` or `plugin:<slug>`). */
+  const [pending, setPending] = useState<string | undefined>(undefined)
   const [query, setQuery] = useState('')
 
   const expire = useCallback((): void => {
@@ -730,6 +732,7 @@ export function SkillStoreSection(props: StoreProps) {
 
   const installRow = async (row: Row): Promise<void> => {
     setBusy(true)
+    setPending(`skill:${row.slug}`)
     setMessage({ text: strings.working, tone: 'info' })
     try {
       await install(row.id, row.version)
@@ -742,12 +745,14 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
 
   const uninstallRow = async (slug: string): Promise<void> => {
     setBusy(true)
+    setPending(`skill:${slug}`)
     setMessage({ text: strings.working, tone: 'info' })
     try {
       await uninstall(slug)
@@ -760,12 +765,14 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
 
   const installPluginRow = async (row: PluginRow): Promise<void> => {
     setBusy(true)
+    setPending(`plugin:${row.slug}`)
     setPluginMessage({ text: strings.working, tone: 'info' })
     try {
       const result = await pluginInstall(row.id, row.version)
@@ -782,12 +789,14 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setPluginMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
 
   const uninstallPluginRow = async (slug: string): Promise<void> => {
     setBusy(true)
+    setPending(`plugin:${slug}`)
     setPluginMessage({ text: strings.working, tone: 'info' })
     try {
       await pluginUninstall(slug)
@@ -800,6 +809,7 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setPluginMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
@@ -945,8 +955,9 @@ export function SkillStoreSection(props: StoreProps) {
                   {message === undefined
                     ? null
                     : (
-                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : message.tone === 'error' ? css.messageError : css.messageInfo}`}
+                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : message.tone === 'error' ? css.messageError : css.messageInfo}${message.tone === 'info' ? ` ${css.messageLoading}` : ''}`}
                         role={message.tone === 'error' ? 'alert' : 'status'}>
+                        {message.tone === 'info' ? <span className={css.spinner} aria-hidden="true" /> : null}
                         {message.text}
                       </p>
                     )}
@@ -979,11 +990,17 @@ export function SkillStoreSection(props: StoreProps) {
                                     ? (
                                       <button className={primaryButtonClass} type="button"
                                         disabled={busy || !installable}
-                                        onClick={() => { void installRow(row) }}>{strings.install}</button>
+                                        onClick={() => { void installRow(row) }}>
+                                        {pending === `skill:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.install}
+                                      </button>
                                     )
                                     : (
                                       <button className={rowButtonClass} type="button" disabled={busy}
-                                        onClick={() => { void uninstallRow(row.slug) }}>{strings.uninstall}</button>
+                                        onClick={() => { void uninstallRow(row.slug) }}>
+                                        {pending === `skill:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.uninstall}
+                                      </button>
                                     )}
                                 </div>
                               </li>
@@ -1007,8 +1024,9 @@ export function SkillStoreSection(props: StoreProps) {
                   {pluginMessage === undefined
                     ? null
                     : (
-                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : pluginMessage.tone === 'error' ? css.messageError : css.messageInfo}`}
+                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : pluginMessage.tone === 'error' ? css.messageError : css.messageInfo}${pluginMessage.tone === 'info' ? ` ${css.messageLoading}` : ''}`}
                         role={pluginMessage.tone === 'error' ? 'alert' : 'status'}>
+                        {pluginMessage.tone === 'info' ? <span className={css.spinner} aria-hidden="true" /> : null}
                         {pluginMessage.text}
                       </p>
                     )}
@@ -1044,11 +1062,17 @@ export function SkillStoreSection(props: StoreProps) {
                                       <button className={primaryButtonClass} type="button"
                                         title={capabilities.pluginInstall ? undefined : strings.pluginInstallUnavailable}
                                         disabled={busy || !installable}
-                                        onClick={() => { void installPluginRow(row) }}>{strings.install}</button>
+                                        onClick={() => { void installPluginRow(row) }}>
+                                        {pending === `plugin:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.install}
+                                      </button>
                                     )
                                     : (
                                       <button className={rowButtonClass} type="button" disabled={busy || !capabilities.pluginInstall}
-                                        onClick={() => { void uninstallPluginRow(row.slug) }}>{strings.uninstall}</button>
+                                        onClick={() => { void uninstallPluginRow(row.slug) }}>
+                                        {pending === `plugin:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.uninstall}
+                                      </button>
                                     )}
                                 </div>
                               </li>

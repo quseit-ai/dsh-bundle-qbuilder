@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.22] - 2026-12-29
+
+### Added
+
+- 技能/插件的安装与卸载增加 Loading 动画：操作中的行按钮与列表顶部「处理中…」提示显示旋转加载图标，并遵循 `prefers-reduced-motion`。
+
 ## [0.2.21] - 2026-12-29
 
 ### Fixed
