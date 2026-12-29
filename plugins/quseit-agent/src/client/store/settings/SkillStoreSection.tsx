@@ -885,7 +885,7 @@ export function SkillStoreSection(props: StoreProps) {
         </div>
         {auth.phase === 'signed-in' && agentSpace && capabilities.agentSpace
           ? (
-            <button className={css.secondaryButton} type="button" disabled={busy}
+            <button className={`${css.secondaryButton} ${css.headingAction}`} type="button" disabled={busy}
               title={strings.agentSpaceHint}
               onClick={() => { void openAgentSpacePage() }}>{strings.agentSpace}</button>
           )

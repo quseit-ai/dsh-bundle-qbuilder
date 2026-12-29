@@ -2,6 +2,12 @@
 
 本文件记录 `dsh-quseit-agent` 的版本变更，版本号与 `plugins/quseit-agent/package.json` 一致。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.2.24] - 2026-12-29
+
+### Fixed
+
+- 修复官方托管技能商店标题栏的「智空间」按钮文字折行：按钮不再被压缩，文案保持单行显示。
+
 ## [0.2.23] - 2026-12-29
 
 ### Fixed
