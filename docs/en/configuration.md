@@ -49,7 +49,7 @@ The brand snapshot's `auth` section supplies site-account presentation. The skil
 | `store.tokenRef` | string | `QUSEIT_SAAS_TOKEN` | Host credential-store reference for the bearer token; AgentSpace reads the same reference |
 | `store.rememberRef` | string | `QUSEIT_SAAS_PASSWORD` | Host credential-store reference for the password saved by "remember account and password" |
 | `store.storeDir` | string | `$DSH_HOME/store-skills` | Root for store-installed skills (created `0700`); each skill lives in `<storeDir>/<slug>/` |
-| `store.timeoutMs` | positive integer | `15000` | Per-request timeout (ms) |
+| `store.timeoutMs` | positive integer | `15000` | Per-request JSON timeout (ms); archive downloads and uploads keep a minimum timeout of five minutes regardless of a smaller setting |
 | `store.maxBodyBytes` | positive integer | `65536` | JSON request body limit for store routes |
 | `store.loginRateLimitWindowMs` | positive integer | `60000` | Failed-login rate-limit window (ms) |
 | `store.loginRateLimitMaxAttempts` | positive integer | `10` | Failed attempts allowed per remote address per window; only platform refusals count |

@@ -68,6 +68,19 @@ function describe(error: unknown, fallback: string): string {
   return fallback
 }
 
+/** Minimum timeout for archive transfers, even when JSON requests use a shorter timeout. */
+const TRANSFER_TIMEOUT_FLOOR_MS = 5 * 60_000
+
+/** Transport failure text including undici's underlying cause code when present. */
+function describeTransport(error: unknown): string {
+  const failure = error as Error & { cause?: { code?: unknown; message?: unknown } }
+  const cause = failure.cause
+  const detail = typeof cause?.code === 'string'
+    ? cause.code
+    : typeof cause?.message === 'string' && cause.message !== failure.message ? cause.message : undefined
+  return detail === undefined ? failure.message : `${failure.message} (${detail})`
+}
+
 /** Host-side client for the store API. */
 export class SaasClient {
   private readonly options: SaasClientOptions
@@ -159,7 +172,7 @@ export class SaasClient {
     } catch (error) {
       // A caller cancellation is the caller's outcome, not a transport failure.
       if (signal?.aborted) throw error
-      throw new SaasError(502, 'saas_upstream_error', `The skills store is unreachable: ${(error as Error).message}`)
+      throw new SaasError(502, 'saas_upstream_error', `The skills store is unreachable: ${describeTransport(error)}`)
     }
   }
 
@@ -225,7 +238,7 @@ export class SaasClient {
     }, true, signal)
     const copy = new Uint8Array(zip.byteLength)
     copy.set(zip)
-    const timeout = AbortSignal.timeout(this.options.timeoutMs)
+    const timeout = AbortSignal.timeout(Math.max(this.options.timeoutMs, TRANSFER_TIMEOUT_FLOOR_MS))
     let put: Response
     try {
       put = await fetch(ticket.presigned_put_url, {
@@ -235,7 +248,7 @@ export class SaasClient {
       })
     } catch (error) {
       if (signal?.aborted) throw error
-      throw new SaasError(502, 'saas_upstream_error', `The skills store is unreachable: ${(error as Error).message}`)
+      throw new SaasError(502, 'saas_upstream_error', `The skills store is unreachable: ${describeTransport(error)}`)
     }
     if (!put.ok) {
       throw new SaasError(put.status, 'saas_upstream_error', `Archive upload failed with ${String(put.status)}.`)
@@ -260,7 +273,9 @@ export class SaasClient {
    */
   async download(skillId: string, version: string, signal?: AbortSignal): Promise<Uint8Array> {
     const headers = await this.headers()
-    const timeout = AbortSignal.timeout(this.options.timeoutMs)
+    // Large skill archives can take minutes on a slow link; the JSON timeout
+    // is too short for them, so archive transfers keep a floor of five minutes.
+    const timeout = AbortSignal.timeout(Math.max(this.options.timeoutMs, TRANSFER_TIMEOUT_FLOOR_MS))
     let response: Response
     try {
       response = await fetch(this.url(`/api/v1/downloads/skill/${encodeURIComponent(skillId)}/${encodeURIComponent(version)}`), {
@@ -270,12 +285,14 @@ export class SaasClient {
       })
     } catch (error) {
       if (signal?.aborted) throw error
-      throw new SaasError(502, 'saas_upstream_error', `The archive download failed: ${(error as Error).message}`)
+      throw new SaasError(502, 'saas_upstream_error', `The archive download failed: ${describeTransport(error)}`)
     }
     if (response.status === 402) {
       throw new SaasError(402, 'skill_not_purchased', 'This skill is not purchased yet.')
     }
-    if (!response.ok) throw new SaasError(response.status, 'saas_upstream_error', 'The archive download failed.')
+    if (!response.ok) {
+      throw new SaasError(response.status, 'saas_upstream_error', `The archive download failed with ${String(response.status)}.`)
+    }
     return new Uint8Array(await response.arrayBuffer())
   }
 }

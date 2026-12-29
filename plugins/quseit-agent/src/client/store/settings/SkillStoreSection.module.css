@@ -10,6 +10,14 @@
   color: var(--dsw-alias-label-primary);
 }
 
+.panel {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(20px + var(--dsh-frame-top-clearance, 0px)) 24px 32px;
+}
+
 .title {
   margin: 0;
   font-size: 16px;
@@ -297,6 +305,10 @@
 
 .messageError {
   color: var(--dsw-alias-state-error-primary);
+}
+
+.messageInfo {
+  color: var(--dsw-alias-label-secondary);
 }
 
 .loginDialog {

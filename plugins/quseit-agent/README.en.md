@@ -19,7 +19,7 @@ Most detailed guides under [`docs/`](../../docs/README.md) are currently in Chin
 
 | Row id | Entry | Host responsibilities | Browser UI |
 | --- | --- | --- | --- |
-| `quseit-skill-store` | `dsh-quseit-agent/store` | Skill store (official hosted / private deployment backends, plugin store, network settings, remembered sign-in), AgentSpace entry, and the host-side `dshxBrand` account snapshot (no longer replaces the sidebar logo/title) | "QUSEIT Skill Store" section in Settings (nav label 技能商店; Skills/Plugins tabs, backend switch, private deployment address) |
+| `quseit-skill-store` | `dsh-quseit-agent/store` | Skill store (official hosted / private deployment backends, plugin store, network settings, remembered sign-in), AgentSpace entry, and the host-side `dshxBrand` account snapshot (no longer replaces the sidebar logo/title) | Sidebar "技能商店" entry (below 技能工作室) + "QUSEIT Skill Store" section in Settings (nav label 技能商店; Skills/Plugins tabs, backend switch, private deployment address) |
 | `quseit-skill-studio` | `dsh-quseit-agent/studio` | Skill studio: conversational cognitive compiler, second pass through the default model to generate `SKILL.md`, file-level atomic writes under `$DSH_HOME/skills` | "技能工作室" panel in the sidebar (content title "QUSEIT Skill Studio": chat + follow-up cards + coverage) |
 | `quseit-agent` (carrier) | `dsh-quseit-agent` | Registers the bundled `yao-meta-skill`; contributes the only browser bundle | Displayed as "QUSEIT Skill Center"; turning it off removes every browser surface and stops bundled skill registration; host routes of component rows keep running |
 
@@ -60,7 +60,7 @@ The Settings "QUSEIT Skill Store" section supports the official hosted (`quseit`
 
 ## Skill store (`quseit-skill-store`)
 
-The Settings "技能商店 / QUSEIT Skill Store" section (page title "QUSEIT Skill Store") provides Skills and Plugins tabs for browsing the organization library and installing or uninstalling items directly:
+The sidebar "技能商店" entry (below 技能工作室, main panel key `skill-store`) and the Settings "技能商店 / QUSEIT Skill Store" section (page title "QUSEIT Skill Store") share the same store surface and provide Skills and Plugins tabs for browsing the organization library and installing or uninstalling items directly:
 
 - Switch the backend at the top of the page: **Official hosted** (`store.backend = quseit`, default) or **Private deployment** (`store.backend = skillhub`). Choosing Private deployment first asks for a private deployment API address starting with `http://` or `https://`; the backend switches only after the address is validated and saved. When active, the page shows the current private deployment address and offers "Change address".
 - The gear in the sign-in dialog shows and saves a runtime origin override for the active backend (`/api/skills/network`); changing to a different origin clears that backend's old session (and remembered credentials for Official hosted).

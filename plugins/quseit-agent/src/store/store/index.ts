@@ -452,7 +452,11 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       return
     }
     ctx.logger.warn(`dshx-skill-store: ${String(error)}`)
-    sendJson(res, 500, { error: 'internal', message: 'The skill store failed.' })
+    const detail = error instanceof Error && error.message !== '' ? error.message : ''
+    sendJson(res, 500, {
+      error: 'internal',
+      message: detail === '' ? 'The skill store failed.' : `The skill store failed: ${detail}`,
+    })
   }
 
   function route(

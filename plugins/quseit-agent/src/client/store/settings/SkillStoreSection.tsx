@@ -176,7 +176,7 @@ export interface SkillStoreInjected {
   saveRemembered(remember: boolean, email: string, password: string): Promise<void>
 }
 
-type StoreProps = PropsRuntime<'settings.section'> & InjectFace<SkillStoreInjected>
+type StoreProps = (PropsRuntime<'settings.section'> | PropsRuntime<'main'>) & InjectFace<SkillStoreInjected>
 
 interface LibraryEntry {
   id: string
@@ -207,7 +207,7 @@ interface PluginRow extends PluginEntry {
 
 interface Message {
   text: string
-  tone: 'success' | 'error'
+  tone: 'success' | 'error' | 'info'
 }
 
 type AuthState =
@@ -730,7 +730,7 @@ export function SkillStoreSection(props: StoreProps) {
 
   const installRow = async (row: Row): Promise<void> => {
     setBusy(true)
-    setMessage(undefined)
+    setMessage({ text: strings.working, tone: 'info' })
     try {
       await install(row.id, row.version)
       await load()
@@ -748,7 +748,7 @@ export function SkillStoreSection(props: StoreProps) {
 
   const uninstallRow = async (slug: string): Promise<void> => {
     setBusy(true)
-    setMessage(undefined)
+    setMessage({ text: strings.working, tone: 'info' })
     try {
       await uninstall(slug)
       await load()
@@ -766,7 +766,7 @@ export function SkillStoreSection(props: StoreProps) {
 
   const installPluginRow = async (row: PluginRow): Promise<void> => {
     setBusy(true)
-    setPluginMessage(undefined)
+    setPluginMessage({ text: strings.working, tone: 'info' })
     try {
       const result = await pluginInstall(row.id, row.version)
       await load()
@@ -788,7 +788,7 @@ export function SkillStoreSection(props: StoreProps) {
 
   const uninstallPluginRow = async (slug: string): Promise<void> => {
     setBusy(true)
-    setPluginMessage(undefined)
+    setPluginMessage({ text: strings.working, tone: 'info' })
     try {
       await pluginUninstall(slug)
       await load()
@@ -942,6 +942,15 @@ export function SkillStoreSection(props: StoreProps) {
                       onClick={() => { void load() }}>{strings.refresh}</button>
                   </div>
 
+                  {message === undefined
+                    ? null
+                    : (
+                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : message.tone === 'error' ? css.messageError : css.messageInfo}`}
+                        role={message.tone === 'error' ? 'alert' : 'status'}>
+                        {message.text}
+                      </p>
+                    )}
+
                   {catalog === undefined
                     ? (message === undefined ? <p className={css.empty}>{strings.working}</p> : null)
                     : visible.length === 0
@@ -982,15 +991,6 @@ export function SkillStoreSection(props: StoreProps) {
                           })}
                         </ul>
                       )}
-
-                  {message === undefined
-                    ? null
-                    : (
-                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : css.messageError}`}
-                        role={message.tone === 'error' ? 'alert' : 'status'}>
-                        {message.text}
-                      </p>
-                    )}
                 </>
               )
               : (
@@ -1003,6 +1003,15 @@ export function SkillStoreSection(props: StoreProps) {
                     <button className={css.secondaryButton} type="button" disabled={busy}
                       onClick={() => { void load() }}>{strings.refresh}</button>
                   </div>
+
+                  {pluginMessage === undefined
+                    ? null
+                    : (
+                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : pluginMessage.tone === 'error' ? css.messageError : css.messageInfo}`}
+                        role={pluginMessage.tone === 'error' ? 'alert' : 'status'}>
+                        {pluginMessage.text}
+                      </p>
+                    )}
 
                   {pluginCatalog === undefined
                     ? (pluginMessage === undefined ? <p className={css.empty}>{strings.working}</p> : null)
@@ -1095,15 +1104,6 @@ export function SkillStoreSection(props: StoreProps) {
                       </div>
                     )
                     : null}
-
-                  {pluginMessage === undefined
-                    ? null
-                    : (
-                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : css.messageError}`}
-                        role={pluginMessage.tone === 'error' ? 'alert' : 'status'}>
-                        {pluginMessage.text}
-                      </p>
-                    )}
                 </>
               )}
           </>

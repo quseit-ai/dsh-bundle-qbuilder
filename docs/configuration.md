@@ -50,7 +50,7 @@
 | `store.rememberRef` | string | `QUSEIT_SAAS_PASSWORD` | 宿主凭据库中保存「记住账号和密码」密码的引用名 |
 | `store.storeDir` | string | `$DSH_HOME/store-skills` | 从商店安装的技能根目录，以 `0700` 创建；每个技能落 `<storeDir>/<slug>/` |
 | `store.pluginDir` | string | `$DSH_HOME/store-plugins` | 从商店安装的插件缓存根目录，以 `0700` 创建；每个插件落 `<pluginDir>/<backend>/<slug>/<version>/<id>/` |
-| `store.timeoutMs` | 正整数 | `15000` | 单次平台请求超时（毫秒） |
+| `store.timeoutMs` | 正整数 | `15000` | 单次平台 JSON 请求超时（毫秒）；技能归档下载与上传至少使用 5 分钟超时，不受较小配置限制 |
 | `store.maxBodyBytes` | 正整数 | `65536` | 商店路由接受的 JSON 请求体上限（字节） |
 | `store.loginRateLimitWindowMs` | 正整数 | `60000` | 失败登录计数窗口（毫秒） |
 | `store.loginRateLimitMaxAttempts` | 正整数 | `10` | 每个远端地址在窗口内允许的失败登录次数，超出返回限流错误；只有平台明确拒绝才计失败 |
