@@ -1,7 +1,7 @@
 /** Skill store copy; `en` is the source of truth for the key set. */
 export const en = {
   title: 'QUSEIT Skill Store',
-  sectionLabel: 'Q Hub',
+  sectionLabel: 'Skill Store',
   intro: 'Browse the organization skill and plugin library, and install or uninstall a skill or plugin directly from its row. For official hosted or private deployment, see https://www.quseit.cn.',
   search: 'Search skills',
   refresh: 'Refresh',
@@ -115,8 +115,8 @@ export const zh: Record<SkillStoreKey, string> = {
   saving: '保存中…',
   networkInvalid: '请输入 http(s) 服务器地址。',
   networkUnavailable: '当前 Host 尚未加载网络设置接口，请重启应用后重试。',
-  agentSpace: 'Q智空间',
-  agentSpaceHint: '在浏览器中打开 Q智空间。',
+  agentSpace: '智空间',
+  agentSpaceHint: '在浏览器中打开智空间。',
   backendLabel: '商店后端',
   backendQuseit: '官方托管',
   backendSkillhub: '私有部署',

@@ -17,7 +17,7 @@ QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 | 行 id | 入口 | 宿主职责 | 浏览器 UI |
 | --- | --- | --- | --- |
-| `quseit-skill-store` | `dsh-quseit-agent/store` | 技能商店（官方托管 / 私有部署双后端、插件商店、网络设置、记住登录）、智空间入口，以及供宿主读取的 `dshxBrand` 账号快照（不替换侧栏 Logo/标题） | 设置页「技能商店」分区（标题「QUSEIT 技能商店」；技能/插件 Tab、后端切换、私有部署地址） |
+| `quseit-skill-store` | `dsh-quseit-agent/store` | 技能商店（官方托管 / 私有部署双后端、插件商店、网络设置、记住登录）、智空间入口，以及供宿主读取的 `dshxBrand` 账号快照（不替换侧栏 Logo/标题） | 侧栏「技能商店」导航入口（位于「技能工作室」下方）+ 设置页「技能商店」分区（标题「QUSEIT 技能商店」；技能/插件 Tab、后端切换、私有部署地址） |
 | `quseit-skill-studio` | `dsh-quseit-agent/studio` | 技能工作室：对话式认知编译器、二次调默认模型生成 `SKILL.md`、原子写入 `$DSH_HOME/skills` | 侧栏「技能工作室」面板（内容区标题「QUSEIT 技能工作室」：聊天 + 追问卡 + 覆盖率） |
 | `quseit-agent`（承载行） | `dsh-quseit-agent` | 注册内置的 `yao-meta-skill` 技能；仅贡献唯一浏览器 bundle | 插件管理器显示名「QUSEIT 技能中心」；关闭 = 全部浏览器界面消失、内置技能注册停止；组件行的宿主路由继续运行 |
 
@@ -58,7 +58,7 @@ QUSEIT 站点定制的 DeepSeek Harness（DSH）插件，**单包多组件**：�
 
 ## 技能商店（quseit-skill-store）
 
-设置页「技能商店」分区（页面标题「QUSEIT 技能商店」，导航标签「技能商店」）提供技能与插件两个 Tab，可浏览组织库并直接安装/卸载：
+侧栏「技能商店」入口（位于「技能工作室」下方，主面板 key `skill-store`）与设置页「技能商店」分区（页面标题「QUSEIT 技能商店」，导航标签「技能商店」）共用同一商店界面，提供技能与插件两个 Tab，可浏览组织库并直接安装/卸载：
 
 - 后端在页面顶部切换：**官方托管**（`store.backend = quseit`，默认）或**私有部署**（`store.backend = skillhub`）。选择「私有部署」必须先填写以 `http://` 或 `https://` 开头的私有部署 API 地址，校验通过后才切换并保存；页面会展示当前私有部署地址并支持「修改地址」。
 - 登录弹窗内的齿轮可查看并保存当前后端的运行时地址覆盖（`/api/skills/network`）；切换到不同地址会清除该后端旧会话（官方托管还会清除记住的凭据）。

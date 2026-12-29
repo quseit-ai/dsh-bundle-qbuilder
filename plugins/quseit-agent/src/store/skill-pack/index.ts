@@ -16,6 +16,7 @@ export * from './discovery.ts'
  * limits, a blocking secret scan, and zip-slip-safe extraction.
  */
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
@@ -240,12 +241,34 @@ export async function extractSkill(zip: Uint8Array, target: string): Promise<str
     if (path.includes('..') || path.startsWith('/') || /^[A-Za-z]:/u.test(path)) {
       throw new Error(`Archive entry is not safe to extract: ${path}`)
     }
+    // Some store archives include explicit directory entries (`agents/`); they
+    // are created implicitly by the files beneath them. Writing one as a file
+    // would make the following mkdir fail with EEXIST.
+    if (path.endsWith('/') || path.endsWith('\\')) continue
     const absolute = join(target, path.split('/').join(sep))
     await mkdir(join(absolute, '..'), { recursive: true })
     await writeFile(absolute, bytes)
     written.push(path)
   }
   return written
+}
+
+/**
+ * Locate the directory holding SKILL.md inside an extracted archive. Some
+ * stores (SkillHub) wrap the skill in one top-level folder (`<slug>/SKILL.md`);
+ * flat archives resolve to the extraction directory itself.
+ * @param directory - extraction root.
+ * @returns the directory containing SKILL.md, or `directory` when none is found.
+ */
+export async function resolveSkillRoot(directory: string): Promise<string> {
+  if (existsSync(join(directory, 'SKILL.md'))) return directory
+  const entries = await readdir(directory, { withFileTypes: true })
+  const dirs = entries.filter(entry => entry.isDirectory())
+  if (dirs.length === 1) {
+    const nested = join(directory, dirs[0]!.name)
+    if (existsSync(join(nested, 'SKILL.md'))) return nested
+  }
+  return directory
 }
 
 /**

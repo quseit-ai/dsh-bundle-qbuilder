@@ -1,7 +1,9 @@
 ﻿import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import {
   SkillStoreSection,
   type BackendAddressView,
@@ -11,11 +13,14 @@ import {
   type PluginPreviewView,
   type SkillStoreInjected,
 } from './SkillStoreSection.tsx'
+import { SkillStoreIcon } from './SkillStoreIcon.tsx'
+import { SkillStorePanel } from './SkillStorePanel.tsx'
 import { en, zh, type SkillStoreKey } from './locales.ts'
 
 export const inject = ['slots', 'locale']
 
 const NS = 'dshx.skill-store'
+const PANEL_ID = 'skill-store' as MainPanelId
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap { 'dshx.skill-store': SkillStoreKey }
@@ -215,4 +220,21 @@ export function apply(ctx: ClientContext): void {
     label: () => t('sectionLabel'),
     inject: () => injected,
   }, SkillStoreSection))
+
+  // The sidebar navigation entry sits under the studio panel (order 15) and
+  // opens the same store surface as a main panel.
+  ctx.slots.inject('main', () => ctx.slots.register({
+    name: 'main',
+    key: PANEL_ID,
+    locale: NS,
+    inject: () => injected,
+  }, SkillStorePanel))
+
+  ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+    name: 'sidebar.panellist',
+    id: PANEL_ID,
+    order: 20,
+    locale: NS,
+    label: () => t('sectionLabel'),
+  }, SkillStoreIcon))
 }

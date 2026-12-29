@@ -38,6 +38,9 @@ const CAPS: StoreCapabilities = {
   pluginInstall: true,
 }
 
+/** Minimum timeout for archive transfers, even when JSON requests use a shorter timeout. */
+const TRANSFER_TIMEOUT_FLOOR_MS = 5 * 60_000
+
 function errorText(body: unknown, fallback: string): string {
   if (typeof body === 'object' && body !== null) {
     const record = body as Record<string, unknown>
@@ -129,8 +132,9 @@ export class SkillHubBackend implements StoreBackend {
     headers: Record<string, string>,
     body?: BodyInit,
     signal?: AbortSignal,
+    timeoutMs = this.options.timeoutMs,
   ): Promise<Response> {
-    const timeout = AbortSignal.timeout(this.options.timeoutMs)
+    const timeout = AbortSignal.timeout(timeoutMs)
     try {
       return await fetch(`${this.apiBaseUrl()}${path}`, {
         method,
@@ -140,7 +144,12 @@ export class SkillHubBackend implements StoreBackend {
       })
     } catch (error) {
       if (signal?.aborted) throw error
-      throw new SaasError(502, 'skillhub_upstream_error', `SkillHub is unreachable: ${(error as Error).message}`)
+      const failure = error as Error & { cause?: { code?: unknown; message?: unknown } }
+      const detail = typeof failure.cause?.code === 'string'
+        ? failure.cause.code
+        : typeof failure.cause?.message === 'string' && failure.cause.message !== failure.message ? failure.cause.message : undefined
+      const reason = detail === undefined ? failure.message : `${failure.message} (${detail})`
+      throw new SaasError(502, 'skillhub_upstream_error', `SkillHub is unreachable: ${reason}`)
     }
   }
 
@@ -246,7 +255,14 @@ export class SkillHubBackend implements StoreBackend {
     })
     const copy = new Uint8Array(request.zip.byteLength)
     copy.set(request.zip)
-    const response = await this.fetchWithTimeout('POST', path, headers, new Blob([copy], { type: 'application/zip' }), request.signal)
+    const response = await this.fetchWithTimeout(
+      'POST',
+      path,
+      headers,
+      new Blob([copy], { type: 'application/zip' }),
+      request.signal,
+      Math.max(this.options.timeoutMs, TRANSFER_TIMEOUT_FLOOR_MS),
+    )
     const text = await response.text()
     let body: unknown
     try {
@@ -299,6 +315,7 @@ export class SkillHubBackend implements StoreBackend {
       this.headers(),
       undefined,
       signal,
+      Math.max(this.options.timeoutMs, TRANSFER_TIMEOUT_FLOOR_MS),
     )
     if (response.status === 401) {
       await this.options.clear()

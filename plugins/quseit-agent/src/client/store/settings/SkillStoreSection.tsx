@@ -176,7 +176,7 @@ export interface SkillStoreInjected {
   saveRemembered(remember: boolean, email: string, password: string): Promise<void>
 }
 
-type StoreProps = PropsRuntime<'settings.section'> & InjectFace<SkillStoreInjected>
+type StoreProps = (PropsRuntime<'settings.section'> | PropsRuntime<'main'>) & InjectFace<SkillStoreInjected>
 
 interface LibraryEntry {
   id: string
@@ -207,7 +207,7 @@ interface PluginRow extends PluginEntry {
 
 interface Message {
   text: string
-  tone: 'success' | 'error'
+  tone: 'success' | 'error' | 'info'
 }
 
 type AuthState =
@@ -242,21 +242,29 @@ function text(record: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? value : ''
 }
 
+/** String or finite-number identifier as text; SkillHub returns numeric ids. */
+function identifier(record: Record<string, unknown>, key: string): string {
+  const value = record[key]
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
 function latestVersion(entry: Record<string, unknown>): string {
   const versions = entry.versions
   if (!Array.isArray(versions) || versions.length === 0) return ''
   const last = asRecord(versions[versions.length - 1])
-  return text(last, 'version')
+  return identifier(last, 'version')
 }
 
 function toLibrary(value: unknown, pricing = true): LibraryEntry[] {
   return asList(value)
     .map(entry => ({
-      id: text(entry, 'id'),
+      id: identifier(entry, 'id'),
       slug: text(entry, 'slug') || text(entry, 'name'),
       name: text(entry, 'name') || text(entry, 'slug'),
       description: text(entry, 'description'),
-      version: text(entry, 'version') || latestVersion(entry),
+      version: identifier(entry, 'version') || latestVersion(entry),
       purchased: !pricing || entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
     }))
     .filter(entry => entry.slug !== '')
@@ -265,11 +273,11 @@ function toLibrary(value: unknown, pricing = true): LibraryEntry[] {
 function toPlugins(value: unknown, pricing: boolean): PluginEntry[] {
   return asList(value)
     .map(entry => ({
-      id: text(entry, 'id'),
+      id: identifier(entry, 'id'),
       slug: text(entry, 'slug') || text(entry, 'name'),
       name: text(entry, 'name') || text(entry, 'slug'),
       description: text(entry, 'description'),
-      version: text(entry, 'version') || latestVersion(entry),
+      version: identifier(entry, 'version') || latestVersion(entry),
       pluginType: text(entry, 'plugin_type').toUpperCase() || text(entry, 'pluginType').toUpperCase(),
       purchased: !pricing || entry.purchased === true || text(entry, 'pricing_tier') === 'FREE',
     }))
@@ -439,6 +447,8 @@ export function SkillStoreSection(props: StoreProps) {
   const [installedList, setInstalledList] = useState<InstallationView[]>([])
   const [message, setMessage] = useState<Message | undefined>(undefined)
   const [busy, setBusy] = useState(false)
+  /** Row currently running an install/uninstall action (`skill:<slug>` or `plugin:<slug>`). */
+  const [pending, setPending] = useState<string | undefined>(undefined)
   const [query, setQuery] = useState('')
 
   const expire = useCallback((): void => {
@@ -730,7 +740,8 @@ export function SkillStoreSection(props: StoreProps) {
 
   const installRow = async (row: Row): Promise<void> => {
     setBusy(true)
-    setMessage(undefined)
+    setPending(`skill:${row.slug}`)
+    setMessage({ text: strings.working, tone: 'info' })
     try {
       await install(row.id, row.version)
       await load()
@@ -742,13 +753,15 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
 
   const uninstallRow = async (slug: string): Promise<void> => {
     setBusy(true)
-    setMessage(undefined)
+    setPending(`skill:${slug}`)
+    setMessage({ text: strings.working, tone: 'info' })
     try {
       await uninstall(slug)
       await load()
@@ -760,13 +773,15 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
 
   const installPluginRow = async (row: PluginRow): Promise<void> => {
     setBusy(true)
-    setPluginMessage(undefined)
+    setPending(`plugin:${row.slug}`)
+    setPluginMessage({ text: strings.working, tone: 'info' })
     try {
       const result = await pluginInstall(row.id, row.version)
       await load()
@@ -782,13 +797,15 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setPluginMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
 
   const uninstallPluginRow = async (slug: string): Promise<void> => {
     setBusy(true)
-    setPluginMessage(undefined)
+    setPending(`plugin:${slug}`)
+    setPluginMessage({ text: strings.working, tone: 'info' })
     try {
       await pluginUninstall(slug)
       await load()
@@ -800,6 +817,7 @@ export function SkillStoreSection(props: StoreProps) {
       }
       setPluginMessage(failure(error, strings.failed))
     } finally {
+      setPending(undefined)
       setBusy(false)
     }
   }
@@ -942,6 +960,16 @@ export function SkillStoreSection(props: StoreProps) {
                       onClick={() => { void load() }}>{strings.refresh}</button>
                   </div>
 
+                  {message === undefined
+                    ? null
+                    : (
+                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : message.tone === 'error' ? css.messageError : css.messageInfo}${message.tone === 'info' ? ` ${css.messageLoading}` : ''}`}
+                        role={message.tone === 'error' ? 'alert' : 'status'}>
+                        {message.tone === 'info' ? <span className={css.spinner} aria-hidden="true" /> : null}
+                        {message.text}
+                      </p>
+                    )}
+
                   {catalog === undefined
                     ? (message === undefined ? <p className={css.empty}>{strings.working}</p> : null)
                     : visible.length === 0
@@ -952,7 +980,10 @@ export function SkillStoreSection(props: StoreProps) {
                             const badge = row.installed === undefined
                               ? (row.purchased || !capabilities.pricing ? null : strings.purchaseRequired)
                               : strings.badgeInstalled
-                            const installable = (row.purchased || !capabilities.pricing) && row.id !== '' && row.version !== ''
+                            // SkillHub downloads address the archive by id only, so its
+                            // rows stay installable even when no version is echoed.
+                            const versionKnown = capabilities.backend === 'skillhub' || row.version !== ''
+                            const installable = (row.purchased || !capabilities.pricing) && row.id !== '' && versionKnown
                             return (
                               <li key={row.slug} className={css.rowCard}>
                                 <div className={css.rowIdentity}>
@@ -970,11 +1001,17 @@ export function SkillStoreSection(props: StoreProps) {
                                     ? (
                                       <button className={primaryButtonClass} type="button"
                                         disabled={busy || !installable}
-                                        onClick={() => { void installRow(row) }}>{strings.install}</button>
+                                        onClick={() => { void installRow(row) }}>
+                                        {pending === `skill:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.install}
+                                      </button>
                                     )
                                     : (
                                       <button className={rowButtonClass} type="button" disabled={busy}
-                                        onClick={() => { void uninstallRow(row.slug) }}>{strings.uninstall}</button>
+                                        onClick={() => { void uninstallRow(row.slug) }}>
+                                        {pending === `skill:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.uninstall}
+                                      </button>
                                     )}
                                 </div>
                               </li>
@@ -982,15 +1019,6 @@ export function SkillStoreSection(props: StoreProps) {
                           })}
                         </ul>
                       )}
-
-                  {message === undefined
-                    ? null
-                    : (
-                      <p className={`${css.message} ${message.tone === 'success' ? css.messageSuccess : css.messageError}`}
-                        role={message.tone === 'error' ? 'alert' : 'status'}>
-                        {message.text}
-                      </p>
-                    )}
                 </>
               )
               : (
@@ -1004,6 +1032,16 @@ export function SkillStoreSection(props: StoreProps) {
                       onClick={() => { void load() }}>{strings.refresh}</button>
                   </div>
 
+                  {pluginMessage === undefined
+                    ? null
+                    : (
+                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : pluginMessage.tone === 'error' ? css.messageError : css.messageInfo}${pluginMessage.tone === 'info' ? ` ${css.messageLoading}` : ''}`}
+                        role={pluginMessage.tone === 'error' ? 'alert' : 'status'}>
+                        {pluginMessage.tone === 'info' ? <span className={css.spinner} aria-hidden="true" /> : null}
+                        {pluginMessage.text}
+                      </p>
+                    )}
+
                   {pluginCatalog === undefined
                     ? (pluginMessage === undefined ? <p className={css.empty}>{strings.working}</p> : null)
                     : visiblePlugins.length === 0
@@ -1014,8 +1052,9 @@ export function SkillStoreSection(props: StoreProps) {
                             const badge = row.installed === undefined
                               ? (row.purchased || !capabilities.pricing ? null : strings.purchaseRequired)
                               : strings.badgeInstalled
+                            const versionKnown = capabilities.backend === 'skillhub' || row.version !== ''
                             const installable = capabilities.pluginInstall
-                              && (row.purchased || !capabilities.pricing) && row.id !== '' && row.version !== ''
+                              && (row.purchased || !capabilities.pricing) && row.id !== '' && versionKnown
                             return (
                               <li key={row.slug} className={css.rowCard}>
                                 <div className={css.rowIdentity}>
@@ -1035,11 +1074,17 @@ export function SkillStoreSection(props: StoreProps) {
                                       <button className={primaryButtonClass} type="button"
                                         title={capabilities.pluginInstall ? undefined : strings.pluginInstallUnavailable}
                                         disabled={busy || !installable}
-                                        onClick={() => { void installPluginRow(row) }}>{strings.install}</button>
+                                        onClick={() => { void installPluginRow(row) }}>
+                                        {pending === `plugin:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.install}
+                                      </button>
                                     )
                                     : (
                                       <button className={rowButtonClass} type="button" disabled={busy || !capabilities.pluginInstall}
-                                        onClick={() => { void uninstallPluginRow(row.slug) }}>{strings.uninstall}</button>
+                                        onClick={() => { void uninstallPluginRow(row.slug) }}>
+                                        {pending === `plugin:${row.slug}` ? <span className={css.spinner} aria-hidden="true" /> : null}
+                                        {strings.uninstall}
+                                      </button>
                                     )}
                                 </div>
                               </li>
@@ -1095,15 +1140,6 @@ export function SkillStoreSection(props: StoreProps) {
                       </div>
                     )
                     : null}
-
-                  {pluginMessage === undefined
-                    ? null
-                    : (
-                      <p className={`${css.message} ${pluginMessage.tone === 'success' ? css.messageSuccess : css.messageError}`}
-                        role={pluginMessage.tone === 'error' ? 'alert' : 'status'}>
-                        {pluginMessage.text}
-                      </p>
-                    )}
                 </>
               )}
           </>

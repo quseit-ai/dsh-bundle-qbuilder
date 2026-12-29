@@ -10,6 +10,14 @@
   color: var(--dsw-alias-label-primary);
 }
 
+.panel {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(20px + var(--dsh-frame-top-clearance, 0px)) 24px 32px;
+}
+
 .title {
   margin: 0;
   font-size: 16px;
@@ -184,6 +192,7 @@
 /* Row controls keep the compact size the provider rows use on the Models page. */
 .rowButton {
   flex: none;
+  gap: 6px;
   height: 28px;
   padding: 0 10px;
   border-radius: var(--dsw-radius-sm);
@@ -297,6 +306,39 @@
 
 .messageError {
   color: var(--dsw-alias-state-error-primary);
+}
+
+.messageInfo {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.messageLoading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: dshx-spin 0.7s linear infinite;
+}
+
+@keyframes dshx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.6s;
+  }
 }
 
 .loginDialog {
